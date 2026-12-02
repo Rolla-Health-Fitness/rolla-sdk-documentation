@@ -30,6 +30,7 @@ static Future<void> initializeWithToken({
   VoidCallback? onRequestDismiss,
   Duration? tokenExpiresIn,
   bool hideBottomNavigation = false,
+  bool showAddButton = true,
   bool showBackButton = false,
   bool showOptionsButton = true,
   bool showGoalsSection = false,
@@ -269,7 +270,7 @@ class TokenRefreshResult {
 
 ### `RollaDisabledModule`
 
-`weight`, `bloodPressure`, `leaderboards`, `insights`, `nutrition`, `groupActivities`. See [Configuration → Module configuration](05-configuration.md#module-configuration).
+`weight`, `bloodPressure`, `leaderboards`, `insights`, `nutrition`, `groupActivities`, `referrals` (new in 0.2.1: an exhaustive `switch` needs the case, or a `default` branch). See [Configuration → Module configuration](05-configuration.md#module-configuration).
 
 ### `RollaDataSource`
 
@@ -293,6 +294,7 @@ class Branding {
   final String? headerLogoAsset;
   final String? privacyUrl;
   final Locale? defaultLocale;
+  final BrandingStyle style;          // new in 0.2.1, defaults to BrandingStyle.standard — see Configuration → Style
   final String? partnerId;            // not needed — pass partnerId to initializeWithToken
   final String? termsUrl;             // not rendered in this version
   final String? onboardingImageAsset; // not rendered in this version

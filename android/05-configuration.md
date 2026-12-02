@@ -21,6 +21,7 @@ Everything you can shape about the SDK — branding, language, modules, data sou
 | `showOptionsButton` | `Boolean` | No | `true` | Render a three-dot options action at the trailing edge of the Home top app bar. Tapping it opens an "Options" bottom sheet with shortcuts into some of the SDK's features that you haven't disabled in your `RollaConfiguration`. Defaults to true because most partners need this entry point |
 | `showGoalsSection` | `Boolean` | No | `false` | Show the user's goals at the bottom of the Home screen, with an edit action. See [Goals on Home](#goals-on-home) |
 | `oauthCallbackScheme` | `String?` | No | `null` (browser flow) | Custom URL scheme that brings the user back to your app after a Garmin or Oura sign-in: the connect runs in an in-app sign-in session that closes itself when the provider is done. Must match the `app_scheme` Rolla configures for your partner account, and the same scheme must be registered on `flutter_web_auth_2`'s `CallbackActivity` in your manifest — see [Permissions → Garmin and Oura Sign-In Return](03-permissions.md#garmin-and-oura-sign-in-return-oauthcallbackscheme). `null` keeps the existing flow in the external browser |
+| `showAddButton` | `Boolean` | No | `true` | The add (+) button at the bottom of the SDK screens, which opens the quick actions (start a workout, log a meal, ...). `false` hides the button and its quick actions, leaving no bottom bar at all. See [Add Button](#add-button) |
 
 For the identity and auth essentials (`token`, `partnerId`, `environment`) and a minimal setup example, see [Code Integration](04-code-integration.md).
 
@@ -141,7 +142,8 @@ val configuration = RollaConfiguration(
 | `RollaDisabledModule.LEADERBOARDS` | The Leaderboards module (weekly/monthly competitive rankings) |
 | `RollaDisabledModule.INSIGHTS` | The Insights module (the insights feed, the Home screen's Insights entry, and its unread badge) |
 | `RollaDisabledModule.NUTRITION` | The Nutrition module (the Nutrition screen, the Meal quick action, the Home screen's Nutrition entry, and `RollaScreen.NUTRITION`) |
-| `RollaDisabledModule.GROUP_ACTIVITIES` | Indoor group sessions (creating or joining a group from the indoor activity setup, and following the participants live) |
+| `RollaDisabledModule.GROUP_ACTIVITIES` | Group sessions (creating or joining a group from the activity setup, following the participants live, and Live Sharing) |
+| `RollaDisabledModule.REFERRALS` | The Referral page (the user's invite code and how many people joined with it) |
 
 Leaderboards let users compare their Health Score or Active Points against other users in your tenant over weekly and monthly periods, with join/leave controls per challenge type. Disable the module to hide competitive rankings everywhere in the SDK UI.
 
@@ -155,9 +157,27 @@ Apps updating from 0.1.15 or earlier gain it unless they pass `RollaDisabledModu
 
 AI meal estimation turns a photo or a short typed description into a meal. The user can edit the estimate — rename it, change portions, remove items — and nothing is logged until they confirm; it is saved as one meal, with the foods as its ingredients. Rolla enables it per partner on the backend, so there is nothing to configure in the SDK; where it is off, the photo scan and the typed-description option simply don't appear. Where it is on, the user agrees before the camera opens for the first time and can withdraw that agreement in the Nutrition settings screen. Photos are cropped, turned upright and stripped of location and other hidden metadata on the phone, sent only when the user scans, and deleted once the estimate comes back. The photo scan brings CameraX's manifest entries into your app — see [Nutrition Photo Scan](03-permissions.md#nutrition-photo-scan-camerax-manifest-overrides) for the two overrides to add.
 
-Indoor group sessions let users create or join a group from the indoor activity setup with a session code and follow the other participants live — heart rate, Active Points, paused and delayed states — while their own recording continues unchanged. First use asks for a dedicated sharing consent, which the user can review and withdraw in Privacy settings. Rolla's backend decides availability per tenant, so nothing appears where it is off; pass `RollaDisabledModule.GROUP_ACTIVITIES` to hide group sessions regardless.
+Group sessions let users create or join a group from the activity setup with a session code and follow the other participants live — heart rate, Active Points, paused and delayed states — while their own recording continues unchanged. From 0.2.1 they also work for outdoor activities: every participant recording with GPS shows on the others' workout map with their name, speed or pace and heart rate, and shares their position every few seconds while the session runs, with the screen locked too. A session created from an outdoor activity starts with late joining off, so nobody can join with the code alone unless the host allows it. First use asks for a dedicated sharing consent, which the user can review and withdraw in Privacy settings. Rolla's backend decides availability per tenant, so nothing appears where it is off; pass `RollaDisabledModule.GROUP_ACTIVITIES` to hide group sessions regardless.
+
+Live Sharing lets a user turn on a link for their workout and send it to people, who watch it live on a web page, optionally behind a password; the link stops working when the workout ends. Rolla's backend decides availability per tenant and it is off unless Rolla enables it for you, so nothing appears where it is off and there is nothing to configure in the SDK. It is part of group sessions: `RollaDisabledModule.GROUP_ACTIVITIES` in `disabledModules` hides it too.
+
+The Referral page shows the user's invite code with copy and share, and how many people joined with it. Referrals are off for every partner until Rolla turns them on, so the page appears only where the backend offers it to the account; pass `RollaDisabledModule.REFERRALS` in `disabledModules` to hide it regardless.
+
+**New value in 0.2.1.** `RollaDisabledModule` gains `REFERRALS`. A `when` used as an expression over every value needs a branch for it, or an `else`; code that only passes values in keeps compiling.
 
 Additional modules will become disable-able in future releases. If there is a module you need to hide that isn't listed yet, contact Rolla during onboarding and we will prioritize adding it to `RollaDisabledModule`.
+
+## Add Button
+
+On by default. The add (+) button sits at the bottom of the SDK screens and opens the quick actions: start a workout, log a meal and the other entries your enabled modules offer. Pass `showAddButton: false` if your app starts those flows from its own UI; the SDK then draws no bottom bar at all, since its tab bar is always hidden for native hosts:
+
+```kotlin
+val configuration = RollaConfiguration(
+    token = token,
+    partnerId = partnerId,
+    showAddButton = false
+)
+```
 
 ## Goals on Home
 
