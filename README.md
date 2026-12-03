@@ -2,9 +2,9 @@
 
 Documentation for embedding the Rolla SDK into partner iOS, Android, Flutter and React Native apps.
 
-**Latest SDK Version:** 0.2.0
-**Latest Flutter package:** [`rolla_sdk@0.2.0`](flutter/README.md)
-**Latest React Native wrapper:** [`@rolla-health/react-native-sdk@0.2.0`](react-native/README.md)
+**Latest SDK Version:** 0.2.1
+**Latest Flutter package:** [`rolla_sdk@0.2.1`](flutter/README.md)
+**Latest React Native wrapper:** [`@rolla-health/react-native-sdk@0.2.1`](react-native/README.md)
 
 ---
 
@@ -66,7 +66,7 @@ The official Dart package [`rolla_sdk`](https://pub.dev/packages/rolla_sdk) embe
 | 7 | [API Reference](flutter/07-api-reference.md) | `RollaSDK`, `RollaSdkHome`, host-driven navigation, headless calls, types |
 | 8 | [Troubleshooting](flutter/08-troubleshooting.md) | Flutter-specific issues & support |
 
-> **Versions:** `rolla_sdk@0.2.0` contains SDK `0.2.0`; from 0.1.15 on, the package version equals the SDK version (a `+N` suffix, as in `0.1.15+1`, marks a page-only republish of the same code). Pin it exactly. See [Flutter Prerequisites → Versioning](flutter/01-prerequisites.md#versioning).
+> **Versions:** `rolla_sdk@0.2.1` contains SDK `0.2.1`; from 0.1.15 on, the package version equals the SDK version (a `+N` suffix, as in `0.1.15+1`, marks a page-only republish of the same code). Pin it exactly. See [Flutter Prerequisites → Versioning](flutter/01-prerequisites.md#versioning).
 
 ---
 
@@ -89,7 +89,7 @@ The official wrapper [`@rolla-health/react-native-sdk`](https://www.npmjs.com/pa
 | 8 | [API Reference](react-native/08-api-reference.md) | `Rolla` methods, host-driven navigation, notification taps, 17 events, headless methods, errors |
 | 9 | [Troubleshooting](react-native/09-troubleshooting.md) | React Native-specific issues & support |
 
-> **Versions:** `@rolla-health/react-native-sdk@0.2.0` links native SDK `0.2.0`; from `0.2.0` on the package version equals the native version (the one exception, `0.1.16`, linked native `0.1.15`). See [React Native Prerequisites → Versioning](react-native/01-prerequisites.md#versioning).
+> **Versions:** `@rolla-health/react-native-sdk@0.2.1` links native SDK `0.2.1`; from `0.2.0` on the package version equals the native version (the one exception, `0.1.16`, linked native `0.1.15`). See [React Native Prerequisites → Versioning](react-native/01-prerequisites.md#versioning).
 
 ---
 
@@ -116,15 +116,19 @@ Feature support across the four integration paths. The Flutter package embeds th
 |---------|:---:|:-------:|:-------:|:-----------------:|-------|
 | Core&nbsp;SDK&nbsp;(present,&nbsp;dismiss,&nbsp;token&nbsp;management) | Yes | Yes | Yes | Yes | |
 | Custom&nbsp;Branding | Yes | Yes | Yes | Yes | App name (`hostAppName`), primary color, theme, logo, privacy link, Rolla Band wording (`removeRollaBandReferences`) — all optional, per-field overrides |
-| Module&nbsp;Disabling | Yes | Yes | Yes | Yes | `disabledModules`; `weight`, `bloodPressure`, `leaderboards`, `insights`, `nutrition` and `groupActivities` can currently be disabled |
+| Module&nbsp;Disabling | Yes | Yes | Yes | Yes | `disabledModules`; `weight`, `bloodPressure`, `leaderboards`, `insights`, `nutrition`, `groupActivities` and `referrals` can currently be disabled |
 | Data&nbsp;Source&nbsp;Hiding | Yes | Yes | Yes | Yes | `disabledDataSources`; hide band/Garmin/Oura/Apple Health/Health Connect connect options |
 | Garmin&nbsp;/&nbsp;Oura&nbsp;In-App&nbsp;Sign-In&nbsp;Return&nbsp;(<code>oauthCallbackScheme</code>) | Yes | Yes | Yes | Yes | Optional; must match the `app_scheme` Rolla configures for your partner account, and Android apps register it on `flutter_web_auth_2`'s `CallbackActivity`; unset keeps the external-browser flow |
 | Host-Controlled&nbsp;Language | Yes | Yes | Yes | Yes | `language` (`RollaLanguage`); force one of the SDK's 8 languages, or leave it profile-driven |
 | Leaderboards | Yes | Yes | Yes | Yes | Opt-in weekly/monthly rankings on Health Score / Active Points; hide via `disabledModules` |
 | Insights | Yes | Yes | Yes | Yes | Personalized insights feed with a Home-screen entry and unread badge; hide via `disabledModules` |
 | Nutrition | Yes | Yes | Yes | Yes | On by default: calorie budget, meals, water, weight goals, meal plans, and day templates; AI meal estimates from a photo or description, enabled per partner by Rolla; Home-screen entry beside Insights; hide via `disabledModules`; needs `NSCameraUsageDescription` (iOS) / two CameraX manifest overrides (Android) |
-| Indoor&nbsp;Group&nbsp;Sessions | Yes | Yes | Yes | Yes | Create or join a group from the indoor activity setup and follow the participants live; Rolla's backend enables it per tenant; hide via `disabledModules` (`groupActivities`) |
+| Group&nbsp;Sessions | Yes | Yes | Yes | Yes | Create or join a group from the activity setup and follow the participants live; outdoors, participants see each other on the workout map; Rolla's backend enables it per tenant; hide via `disabledModules` (`groupActivities`) |
+| Live&nbsp;Sharing | Yes | Yes | Yes | Yes | A link to watch a workout live on a web page, optionally behind a password; off unless Rolla enables it for your tenant; hidden with `groupActivities` |
+| Referrals | Yes | Yes | Yes | Yes | The user's invite code with share and a joined count; off unless Rolla enables it for your tenant; hide via `disabledModules` (`referrals`) |
 | Goals&nbsp;on&nbsp;Home | Yes | Yes | Yes | Yes | `showGoalsSection` (default `false`): the user's goals with an edit action at the bottom of Home |
+| Add&nbsp;Button&nbsp;(<code>showAddButton</code>) | Yes | Yes | Yes | Yes | Default `true`; `false` hides the add (+) button and its quick actions |
+| Extended&nbsp;Branding&nbsp;Style | **No** | **No** | Yes | **No** | `Branding.style` (`BrandingStyle`): backgrounds, cards, text, metric, score and sleep stage colors, font, button radius; Flutter only for now |
 | <code>show()</code>&nbsp;Transition&nbsp;Option | Yes | Yes | **No** | Yes | `RollaTransition`: `default` or `fade` open/close animation; in Flutter, the route you push `RollaSdkHome` on owns the animation |
 | Host-Driven&nbsp;Navigation | Yes | Yes | Yes | Yes | `openScreen`: open the SDK directly on a specific screen — insights, nutrition, activity history, goals, Home, or the last-opened state |
 | Notification&nbsp;Tap&nbsp;Routing | Yes | Yes | **No** | Yes | `notificationTarget`: recognize a tapped Rolla notification and resolve its destination — an SDK screen for `openScreen`, or the OS app-settings page; in Flutter, the SDK routes its own notification taps |

@@ -17,9 +17,9 @@ Your app must register users and obtain access tokens from Rolla's authenticatio
 ## 1. Install the Wrapper
 
 ```sh
-npm install @rolla-health/react-native-sdk@0.2.0 --save-exact
+npm install @rolla-health/react-native-sdk@0.2.1 --save-exact
 # or
-yarn add -E @rolla-health/react-native-sdk@0.2.0
+yarn add -E @rolla-health/react-native-sdk@0.2.1
 ```
 
 > A fresh React Native 0.80 template needs `--legacy-peer-deps` with npm because its `react-test-renderer@18` conflicts with React 19 — see [Installation](02-installation.md#1-install-the-package).

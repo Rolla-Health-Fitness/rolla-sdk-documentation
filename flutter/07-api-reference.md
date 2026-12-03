@@ -1,6 +1,6 @@
 # API Reference
 
-The public Dart surface of `rolla_sdk` 0.2.0. Everything below is exported from the package root:
+The public Dart surface of `rolla_sdk` 0.2.1. Everything below is exported from the package root:
 
 ```dart
 import 'package:rolla_sdk/rolla_sdk.dart';
@@ -30,6 +30,7 @@ static Future<void> initializeWithToken({
   VoidCallback? onRequestDismiss,
   Duration? tokenExpiresIn,
   bool hideBottomNavigation = false,
+  bool showAddButton = true,
   bool showBackButton = false,
   bool showOptionsButton = true,
   bool showGoalsSection = false,
@@ -269,7 +270,7 @@ class TokenRefreshResult {
 
 ### `RollaDisabledModule`
 
-`weight`, `bloodPressure`, `leaderboards`, `insights`, `nutrition`, `groupActivities`. See [Configuration → Module configuration](05-configuration.md#module-configuration).
+`weight`, `bloodPressure`, `leaderboards`, `insights`, `nutrition`, `groupActivities`, `referrals` (new in 0.2.1: an exhaustive `switch` needs the case, or a `default` branch). See [Configuration → Module configuration](05-configuration.md#module-configuration).
 
 ### `RollaDataSource`
 
@@ -293,6 +294,7 @@ class Branding {
   final String? headerLogoAsset;
   final String? privacyUrl;
   final Locale? defaultLocale;
+  final BrandingStyle style;          // new in 0.2.1, defaults to BrandingStyle.standard — see Configuration → Style
   final String? partnerId;            // not needed — pass partnerId to initializeWithToken
   final String? termsUrl;             // not rendered in this version
   final String? onboardingImageAsset; // not rendered in this version
@@ -404,7 +406,7 @@ class RollaBandInfo {
 
 ## Not Available in Flutter
 
-The native wrappers expose a few things the Dart package does not. These remain native-only in 0.2.0:
+The native wrappers expose a few things the Dart package does not. These remain native-only in 0.2.1:
 
 - **Host event callbacks** (`rollaDidCompleteActivity`, `onBandPaired`, `onUiSyncCompleted`, …): there is no event-listener API. In Flutter you observe the SDK lifecycle through the callbacks you pass to `initializeWithToken` (`onLogout`, `onSessionExpired`, `onRequestDismiss`, `onTokenExpired`) and the typed results of the headless calls.
 - **The token-rotation callback** (`rollaDidRefreshToken` / `onTokenRefreshed`): the SDK keeps the rotated pair in its own storage and ignores an older pair passed to `initializeWithToken` or `updateToken` later, so the pair your app holds never overwrites a newer one — see [Token Management](06-token-management.md#your-apps-responsibilities).

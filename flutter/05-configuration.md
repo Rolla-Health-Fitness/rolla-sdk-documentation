@@ -19,7 +19,8 @@ Everything you can shape about the SDK — branding, language, modules, data sou
 | `onLogout` | `VoidCallback?` | No | unset | The user signed out from inside the SDK |
 | `onSessionExpired` | `VoidCallback?` | No | unset | Every refresh path failed; the session is unrecoverable |
 | `onRequestDismiss` | `VoidCallback?` | No | unset | The SDK asks your app to pop its route (back button, or back from a screen opened with `openScreen`). **Pure-Flutter hosts must supply this** to use the back button |
-| `hideBottomNavigation` | `bool` | No | `false` | Hide the bottom navigation, leaving only the activity (＋) button. Home then shows an entry card with a Nutrition row and an Insights row, each while its module is enabled, so both stay reachable; back from either returns to Home |
+| `hideBottomNavigation` | `bool` | No | `false` | Hide the bottom navigation (the feature tabs and More), leaving only the add (＋) button. See [Bottom navigation](#bottom-navigation). Home then shows an entry card with a Nutrition row and an Insights row, each while its module is enabled, so both stay reachable; back from either returns to Home |
+| `showAddButton` | `bool` | No | `true` | The add (＋) button in the bottom bar, which opens the quick actions (start a workout, log a meal, ...). `false` hides the button and its quick actions; together with `hideBottomNavigation: true` no bottom bar is drawn at all. See [Bottom navigation](#bottom-navigation) |
 | `showBackButton` | `bool` | No | `false` | Back button in the SDK's top app bar that calls `onRequestDismiss` |
 | `showOptionsButton` | `bool` | No | `true` | Three-dot options action at the trailing edge of the Home app bar. Tapping it opens an "Options" bottom sheet with shortcuts into the SDK's features that you haven't disabled. See [Options button](#options-button) |
 | `showGoalsSection` | `bool` | No | `false` | Show the user's goals at the bottom of the Home screen, with an edit action. See [Goals on Home](#goals-on-home) |
@@ -81,6 +82,55 @@ await RollaSDK.initializeWithToken(
 > **Color literals only.** `Color(0xFF1976D2)` is opaque blue — the leading `FF` is the alpha byte. Passing a bare `0x1976D2` yields a fully transparent color.
 
 The class declares further optional fields (`termsUrl`, `onboardingImageAsset`, `signUpImageAsset`, the `auth*` text and background fields, `partnerId`) that this version of the SDK does not render. Leave them unset. The full declaration is in [API Reference → `Branding`](07-api-reference.md#branding).
+
+### Style (`BrandingStyle`)
+
+New in 0.2.1. `Branding.style` restyles the SDK screens beyond the primary color. Every option is optional and an unset one keeps the SDK's own look, so a `Branding` without `style` renders exactly as before.
+
+```dart
+import 'package:rolla_sdk/rolla_sdk.dart' show Branding, BrandingStyle, ThemedColor;
+
+const BrandingStyle partnerStyle = BrandingStyle(
+  fontFamily: 'Inter',          // a Google Fonts family, or a font your app bundles
+  buttonRadius: 12,             // corner radius of the SDK's primary and secondary buttons
+  decorativeRings: false,       // the dotted rings behind some headers
+  background: ThemedColor(Color(0xFFFBF8F5), Color(0xFF141012)), // light, then an optional dark value
+  cardBackground: ThemedColor(Color(0xFFF7F3EF), Color(0xFF1E1A1C)),
+  textPrimary: ThemedColor(Color(0xFF2B1A24), Color(0xFFF7F1F4)),
+  accent: ThemedColor(Color(0xFF6B2A55), Color(0xFFE5B8D5)),
+);
+```
+
+Pass it as `style: partnerStyle` in your `Branding`.
+
+| Option | Type | Restyles |
+|--------|------|----------|
+| `fontFamily` | `String?` | The SDK's text. Cyrillic text falls back to Noto Sans |
+| `buttonRadius` | `double?` | Corner radius of the primary and secondary buttons |
+| `decorativeRings` | `bool` | The decorative rings; `false` removes them |
+| `background`, `surface` | `ThemedColor?` | Page background and surfaces such as sheets |
+| `cardBackground`, `cardBorder` | `ThemedColor?` | Card fill and border |
+| `divider` | `ThemedColor?` | Dividers |
+| `textPrimary`, `textSecondary` | `ThemedColor?` | Text colors |
+| `accent` | `ThemedColor?` | Accent color |
+| `metricIcon` | `ThemedColor?` | Metric icons |
+| `metrics` | `BrandingMetricColors` | One color per metric: `sleep`, `heartRate`, `restingHeartRate`, `hrv`, `steps`, `activePoints`, `activeCalories`, `moveHours`, `weight`, `bloodPressure` |
+| `scores` | `BrandingScoreColors` | `readiness`, `activity`, `health`, and the score bars `barHigh`, `barModerate`, `barLow` |
+| `sleepStages` | `BrandingSleepStageColors` | `awake`, `light`, `deep`, `rem`, `inBed` |
+
+A `ThemedColor` takes the light value and an optional dark one; without a dark value the light one is used in both themes. If you keep your branding as JSON, the same options form a `style` object with `#RRGGBB` or `#AARRGGBB` strings, read with `BrandingStyle.fromJson`:
+
+```json
+{
+  "fontFamily": "Inter",
+  "buttonRadius": 12,
+  "decorativeRings": false,
+  "background": {"light": "#FBF8F5", "dark": "#141012"},
+  "metrics": {"heartRate": {"light": "#C2185B"}}
+}
+```
+
+`style` is available to Flutter hosts only; the native iOS, Android and React Native `RollaBranding` cannot set it yet.
 
 ## Branding Assets
 
@@ -158,27 +208,55 @@ await RollaSDK.initializeWithToken(
 | `leaderboards` | The Leaderboards module (weekly/monthly competitive rankings) |
 | `insights` | The Insights module (the Insights tab, the Home entry card's Insights row, and its unread badge). Also makes `RollaSDK.openScreen(RollaScreen.insights)` resolve as `screenDisabled` |
 | `nutrition` | The Nutrition module (the Nutrition tab, the Meal quick action, the Home entry card's Nutrition row, and `RollaScreen.nutrition`, which then resolves as `screenDisabled`) |
-| `groupActivities` | Indoor group sessions (creating or joining a group from the indoor activity setup, and following the participants live) |
+| `groupActivities` | Group sessions (creating or joining a group from the activity setup, following the participants live, and Live Sharing) |
+| `referrals` | The Referral page (the user's invite code and how many people joined with it), and its row on the More page |
 
 Leaderboards let users compare their Health Score or Active Points against other users in your tenant over weekly and monthly periods, with join/leave controls per challenge type. Disable the module to hide competitive rankings everywhere in the SDK UI.
 
 Insights are short personalized reads generated from the user's own health data, refreshed as new data syncs. Disable the module to remove the feed and every path to it from the SDK UI.
 
-With the bottom navigation shown, Nutrition and Insights are tabs. With `hideBottomNavigation: true`, the Home screen's Overview section shows one entry card instead, in the tab order: a Nutrition row, then an Insights row carrying the unread count. Each row opens its screen, and leaving the screen returns to Home. Disabling a module removes only its row; with both disabled, there is no card.
+With the bottom navigation shown, Nutrition and Insights are features of the bar: each is a tab or a row on the More page, as the user arranged it (see [Bottom navigation](#bottom-navigation)). With `hideBottomNavigation: true`, the Home screen's Overview section shows one entry card instead, in the tab order: a Nutrition row, then an Insights row carrying the unread count. Each row opens its screen, and leaving the screen returns to Home. Disabling a module removes only its row; with both disabled, there is no card.
 
-Nutrition is on by default. It adds the Nutrition tab (the second item in the bottom navigation), a Meal entry in the quick-action (＋) menu, and calls to the nutrition endpoints. It covers the daily calorie budget, meals, water, weight goals, meal plans and reusable day templates, all stored on the user's account. The budget needs the profile's gender, height and birthdate, a weight reading and a chosen weight goal; the tab asks for whatever is missing before it opens — see the [Profile guide](../sdk-auth-api/03-profile.md) for setting profile data in advance. Apps updating from 0.1.15 gain the tab unless they pass `RollaDisabledModule.nutrition`.
+Nutrition is on by default. It adds the Nutrition tab (one of the three default tabs of the bottom navigation), a Meal entry in the quick-action (＋) menu, and calls to the nutrition endpoints. It covers the daily calorie budget, meals, water, weight goals, meal plans and reusable day templates, all stored on the user's account. The budget needs the profile's gender, height and birthdate, a weight reading and a chosen weight goal; the SDK's onboarding collects the profile, and a user without a weight goal sets one in place of the tab — see the [Profile guide](../sdk-auth-api/03-profile.md) for setting profile data in advance. Apps updating from 0.1.15 gain the tab unless they pass `RollaDisabledModule.nutrition`.
 
 AI meal estimation turns a photo or a short typed description into a meal. The user can edit the estimate — rename it, change portions, remove items — and nothing is logged until they confirm; it is saved as one meal, with the foods as its ingredients. Rolla enables it per partner on the backend, so there is nothing to configure in the SDK; where it is off, the photo scan and the typed-description option don't appear. Where it is on, the user agrees before the camera opens for the first time and can withdraw that agreement in the Nutrition settings screen. Photos are cropped, turned upright and stripped of location and other hidden metadata on the phone, sent only when the user scans, and deleted once the estimate comes back. The photo scan needs `NSCameraUsageDescription` on iOS and two manifest overrides on Android — see [Permissions & Entitlements](03-permissions.md).
 
-Indoor group sessions let users create or join a group from the indoor activity setup with a session code and follow the other participants live — heart rate, Active Points, paused and delayed states — while their own recording continues unchanged. First use asks for a dedicated sharing consent, which the user can review and withdraw in Privacy settings. Rolla's backend decides availability per tenant, so nothing appears where it is off; pass `RollaDisabledModule.groupActivities` to hide group sessions regardless.
+Group sessions let users create or join a group from the activity setup with a session code and follow the other participants live — heart rate, Active Points, paused and delayed states — while their own recording continues unchanged. From 0.2.1 they also work for outdoor activities: every participant recording with GPS shows on the others' workout map with their name, speed or pace and heart rate, and shares their position every few seconds while the session runs, with the screen locked too. A session created from an outdoor activity starts with late joining off, so nobody can join with the code alone unless the host allows it. First use asks for a dedicated sharing consent, which the user can review and withdraw in Privacy settings. Rolla's backend decides availability per tenant, so nothing appears where it is off; pass `RollaDisabledModule.groupActivities` to hide group sessions regardless.
 
-0.2.0 adds `nutrition` and `groupActivities` to `RollaDisabledModule` and `nutrition` to `RollaScreen`, so an exhaustive `switch` over either enum needs the new cases, or a `default` branch.
+Live Sharing lets a user turn on a link for their workout and send it to people, who watch it live on a web page, optionally behind a password; the link stops working when the workout ends. Rolla's backend decides availability per tenant and it is off unless Rolla enables it for you, so nothing appears where it is off and there is nothing to configure in the SDK. It is part of group sessions: `RollaDisabledModule.groupActivities` hides it too.
+
+The Referral page shows the user's invite code with copy and share, and how many people joined with it. Referrals are off for every partner until Rolla turns them on, so the page appears only where the backend offers it to the account; pass `RollaDisabledModule.referrals` to hide it regardless.
+
+0.2.1 adds `referrals` to `RollaDisabledModule`, and 0.2.0 added `nutrition` and `groupActivities` to it and `nutrition` to `RollaScreen`, so an exhaustive `switch` over either enum needs the new cases, or a `default` branch.
 
 Additional modules will become disable-able in future releases. If there is a module you need to hide that isn't listed yet, contact Rolla during onboarding and we will prioritize adding it to `RollaDisabledModule`.
 
+## Bottom Navigation
+
+The SDK's bottom bar holds three feature tabs, a fixed More tab and the add (＋) button. The default tabs are Health, Activities and Nutrition; every other feature (Insights, for example) opens from the More page, which also lists the account pages: Profile, Connections, Referral where the account offers it, App settings and Help & FAQ. With Edit App Navigation the user chooses which three features are tabs; the order is kept on the device for the signed-in user. There is no partner default order. A disabled module is left out of the bar and of More.
+
+Two parameters shape the bar:
+
+| `hideBottomNavigation` | `showAddButton` | The bar |
+|------------------------|-----------------|---------|
+| `false` (default) | `true` (default) | Three feature tabs, More and the add button |
+| `false` | `false` | Three feature tabs and More |
+| `true` | `true` | The add button only |
+| `true` | `false` | No bottom bar |
+
+```dart
+await RollaSDK.initializeWithToken(
+  // ...
+  hideBottomNavigation: true, // your app provides the surrounding navigation
+  showAddButton: false,       // and starts workouts and meal logging from its own UI
+);
+```
+
+With the bar hidden the user stays on Home, so the tabs, the More page and the pages only More leads to are not shown. Nutrition and Insights stay reachable through the Home entry card (see [Module configuration](#module-configuration)), and your app can open individual screens with `openScreen` (see [API Reference → Host-Driven Navigation](07-api-reference.md#host-driven-navigation)).
+
 ## Options Button
 
-On by default. The three-dot action at the trailing edge of the Home app bar opens an "Options" bottom sheet with shortcuts to Data Sources, Goals, Leaderboards and the FAQ — the entries for modules you disabled are left out. Pass `showOptionsButton: false` if your app reaches those screens through its own navigation, for example with `openScreen` (see [API Reference → Host-Driven Navigation](07-api-reference.md#host-driven-navigation)) or by letting the SDK's Profile tab do it.
+On by default. The three-dot action at the trailing edge of the Home app bar opens an "Options" bottom sheet with shortcuts to Data Sources, Goals, Leaderboards and the FAQ — the entries for modules you disabled are left out. Pass `showOptionsButton: false` if your app reaches those screens through its own navigation, for example with `openScreen` (see [API Reference → Host-Driven Navigation](07-api-reference.md#host-driven-navigation)) or by leaving them to the SDK's More tab.
 
 ## Goals on Home
 
