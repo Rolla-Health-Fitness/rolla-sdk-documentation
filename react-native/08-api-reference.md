@@ -43,7 +43,7 @@ const close = await Rolla.show(configuration);
 | `getBandBatteryLevel(config)` | Headless live battery read from the paired Rolla band — see [Headless Methods](#getbandbatterylevel) |
 | `getPairedBandInfo(config)` | Headless paired-band query, zero Bluetooth — see [Headless Methods](#getpairedbandinfo) |
 | `destroyEngine()` | Fully tear down the Flutter engine and free its memory — see [Engine Lifecycle](07-engine-lifecycle.md) |
-| `getNativeSdkVersion()` | The native SDK version this package links (`'0.2.0'` for package `0.2.0`) — see [Prerequisites → Versioning](01-prerequisites.md#versioning) |
+| `getNativeSdkVersion()` | The native SDK version this package links (`'0.2.1'` for package `0.2.1`) — see [Prerequisites → Versioning](01-prerequisites.md#versioning) |
 
 ### Events
 
