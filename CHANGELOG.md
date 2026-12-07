@@ -10,6 +10,14 @@
 
 ---
 
+## 0.2.2
+
+### All platforms
+
+- **[feature] Hosts can build their own screens for connecting Garmin, Oura, Apple Health and Health Connect and for the historical import offer, while the SDK does the work.** `getDataSources` reads each source's connection, which one is primary and whether a historical import can be offered; `connectDataSource` runs the provider's sign-in or the health permission and registers the connection; `disconnectDataSource`, `setPrimaryDataSource`, `startHistoricalImport` and `skipHistoricalImport` do the rest. Every refusal is a typed `RollaDataSourceError` your app can word its own way. An Apple Health or Health Connect import runs on the device in the foreground and reports each step (stage, overall fraction, terminal result) to the new `rollaDidUpdateHistoricalImport` / `onHistoricalImportProgress` event, or the `historicalImportProgress` stream in Flutter; a connect also reports to `rollaDidFinishConnectingDataSource` / `onDataSourceConnectFinished`. The new `showDataSourceScreens` option (default `true`) set to `false` hides the SDK's own Connections page, data-source picker and import offer; Rolla device pairing is not affected. On Android, `connectDataSource` takes the activity on screen. Not yet in React Native. See the [iOS](ios/10-api-reference.md#data-sources) / [Android](android/08-api-reference.md#data-sources) / [Flutter](flutter/07-api-reference.md#data-sources) API references and the [iOS](ios/05-configuration.md#data-source-screens) / [Android](android/05-configuration.md#data-source-screens) / [Flutter](flutter/05-configuration.md#data-source-screens) configuration guides.
+
+---
+
 ## 0.2.1
 
 ### All platforms

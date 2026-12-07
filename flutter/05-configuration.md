@@ -24,6 +24,7 @@ Everything you can shape about the SDK — branding, language, modules, data sou
 | `showBackButton` | `bool` | No | `false` | Back button in the SDK's top app bar that calls `onRequestDismiss` |
 | `showOptionsButton` | `bool` | No | `true` | Three-dot options action at the trailing edge of the Home app bar. Tapping it opens an "Options" bottom sheet with shortcuts into the SDK's features that you haven't disabled. See [Options button](#options-button) |
 | `showGoalsSection` | `bool` | No | `false` | Show the user's goals at the bottom of the Home screen, with an edit action. See [Goals on Home](#goals-on-home) |
+| `showDataSourceScreens` | `bool` | No | `true` | The SDK's own screens for connecting data sources and for the historical import offer. `false` when your app builds them with the [data-source calls](07-api-reference.md#data-sources). See [Data source screens](#data-source-screens) |
 | `showAccountSettings` | `bool` | No | `false` | Credential-management screens in Settings (change / reset password, change e-mail, delete account) — for hosts that let the SDK manage the Rolla account |
 | `removeRollaBandReferences` | `bool` | No | `true` | Generic "fitness device" wording instead of Rolla Band naming. See [Rolla Band references](#rolla-band-references) |
 | `isProfileComplete` | `bool?` | No | `null` | Whether the user's profile is already complete. See [Profile completeness](#profile-completeness) |
@@ -300,6 +301,19 @@ A hidden source's connect option is suppressed everywhere the user picks a sourc
 | `oura` | Oura |
 | `appleHealth` | Apple Health (iOS only) |
 | `healthConnect` | Health Connect (Android only) |
+
+## Data Source Screens
+
+On by default. The SDK UI offers its own Connections page, asks a user with no data source to pick one, and offers the historical import after a connect. Pass `showDataSourceScreens: false` if your app connects sources and offers the import from its own screens through the [data-source calls](07-api-reference.md#data-sources); the SDK then shows none of those screens. Pairing a Rolla device is not affected: when the device is offered, the Connections row opens its pairing page.
+
+```dart
+await RollaSDK.initializeWithToken(
+  accessToken: accessToken,
+  userId: userId,
+  partnerId: partnerId,
+  showDataSourceScreens: false,
+);
+```
 
 ## Profile Completeness
 
