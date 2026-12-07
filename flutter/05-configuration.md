@@ -19,7 +19,7 @@ Everything you can shape about the SDK — branding, language, modules, data sou
 | `onLogout` | `VoidCallback?` | No | unset | The user signed out from inside the SDK |
 | `onSessionExpired` | `VoidCallback?` | No | unset | Every refresh path failed; the session is unrecoverable |
 | `onRequestDismiss` | `VoidCallback?` | No | unset | The SDK asks your app to pop its route (back button, or back from a screen opened with `openScreen`). **Pure-Flutter hosts must supply this** to use the back button |
-| `hideBottomNavigation` | `bool` | No | `false` | Hide the bottom navigation (the feature tabs and More), leaving only the add (＋) button. See [Bottom navigation](#bottom-navigation). Home then shows an entry card with a Nutrition row and an Insights row, each while its module is enabled, so both stay reachable; back from either returns to Home |
+| `hideBottomNavigation` | `bool` | No | `false` | Hide the bottom navigation (the feature tabs and More), leaving only the add (＋) button. See [Bottom navigation](#bottom-navigation). Home then shows an entry card with an Activities row, and a Nutrition row and an Insights row while their modules are enabled, so all three stay reachable; back from any returns to Home |
 | `showAddButton` | `bool` | No | `true` | The add (＋) button in the bottom bar, which opens the quick actions (start a workout, log a meal, ...). `false` hides the button and its quick actions; together with `hideBottomNavigation: true` no bottom bar is drawn at all. See [Bottom navigation](#bottom-navigation) |
 | `showBackButton` | `bool` | No | `false` | Back button in the SDK's top app bar that calls `onRequestDismiss` |
 | `showOptionsButton` | `bool` | No | `true` | Three-dot options action at the trailing edge of the Home app bar. Tapping it opens an "Options" bottom sheet with shortcuts into the SDK's features that you haven't disabled. See [Options button](#options-button) |
@@ -216,7 +216,7 @@ Leaderboards let users compare their Health Score or Active Points against other
 
 Insights are short personalized reads generated from the user's own health data, refreshed as new data syncs. Disable the module to remove the feed and every path to it from the SDK UI.
 
-With the bottom navigation shown, Nutrition and Insights are features of the bar: each is a tab or a row on the More page, as the user arranged it (see [Bottom navigation](#bottom-navigation)). With `hideBottomNavigation: true`, the Home screen's Overview section shows one entry card instead, in the tab order: a Nutrition row, then an Insights row carrying the unread count. Each row opens its screen, and leaving the screen returns to Home. Disabling a module removes only its row; with both disabled, there is no card.
+With the bottom navigation shown, Nutrition and Insights are features of the bar: each is a tab or a row on the More page, as the user arranged it (see [Bottom navigation](#bottom-navigation)). With `hideBottomNavigation: true`, the Home screen's Overview section shows one entry card instead: an Activities row (always shown), a Nutrition row, then an Insights row carrying the unread count. Each row opens its screen, and leaving the screen returns to Home. Disabling a module removes only its row.
 
 Nutrition is on by default. It adds the Nutrition tab (one of the three default tabs of the bottom navigation), a Meal entry in the quick-action (＋) menu, and calls to the nutrition endpoints. It covers the daily calorie budget, meals, water, weight goals, meal plans and reusable day templates, all stored on the user's account. The budget needs the profile's gender, height and birthdate, a weight reading and a chosen weight goal; the SDK's onboarding collects the profile, and a user without a weight goal sets one in place of the tab — see the [Profile guide](../sdk-auth-api/03-profile.md) for setting profile data in advance. Apps updating from 0.1.15 gain the tab unless they pass `RollaDisabledModule.nutrition`.
 
@@ -253,7 +253,7 @@ await RollaSDK.initializeWithToken(
 );
 ```
 
-With the bar hidden the user stays on Home, so the tabs, the More page and the pages only More leads to are not shown. Nutrition and Insights stay reachable through the Home entry card (see [Module configuration](#module-configuration)), and your app can open individual screens with `openScreen` (see [API Reference → Host-Driven Navigation](07-api-reference.md#host-driven-navigation)).
+With the bar hidden the user stays on Home, so the tabs, the More page and the pages only More leads to are not shown. Activities, Nutrition and Insights stay reachable through the Home entry card (see [Module configuration](#module-configuration)), and your app can open individual screens with `openScreen` (see [API Reference → Host-Driven Navigation](07-api-reference.md#host-driven-navigation)).
 
 ## Options Button
 

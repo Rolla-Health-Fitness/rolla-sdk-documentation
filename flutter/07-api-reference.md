@@ -63,6 +63,7 @@ static Future<void> initializeWithToken({
 | Member | Description |
 |--------|-------------|
 | <code>static&nbsp;Future&lt;RollaOpenScreenStatus&gt;&nbsp;openScreen(RollaScreen&nbsp;screen)</code> | Open the SDK UI directly on a specific screen — see [Host-driven navigation](#host-driven-navigation) |
+| `openActivityReview`, `openMetricDetail`, `openScoreDetail` | Open a workout's review, a metric's or a score's detail page directly — see [Detail pages](#detail-pages) |
 | <code>static&nbsp;Future&lt;RollaSyncResult&gt;&nbsp;syncHealthData({bool&nbsp;includeSamples&nbsp;=&nbsp;false})</code> | Headless sync of the user's primary data source — see [`syncHealthData`](#synchealthdata) |
 | <code>static&nbsp;Future&lt;BandBatteryResult&gt;&nbsp;getBandBatteryLevel()</code> | Headless live battery read from the paired Rolla Band — see [`getBandBatteryLevel`](#getbandbatterylevel) |
 | <code>static&nbsp;Future&lt;PairedBandResult&gt;&nbsp;getPairedBandInfo()</code> | Headless paired-band query, zero Bluetooth — see [`getPairedBandInfo`](#getpairedbandinfo) |
@@ -113,12 +114,35 @@ if (status != RollaOpenScreenStatus.opened) {
 
 Pass `onRequestDismiss` whenever you use `openScreen`, even with `showBackButton` off: it is how the opened screen's back affordance exits to your app.
 
+### Detail pages
+
+```dart
+static Future<RollaOpenScreenStatus> openActivityReview(String activityId)
+static Future<RollaOpenScreenStatus> openMetricDetail(RollaMetric metric, {RollaDetailRange range = RollaDetailRange.day})
+static Future<RollaOpenScreenStatus> openScoreDetail(RollaScore score, {RollaDetailRange range = RollaDetailRange.day})
+```
+
+Open a workout's review, a health metric's detail page or a score's detail page directly. They work as `openScreen` does: the page becomes the root of the SDK UI, so back returns the user straight to your app through `onRequestDismiss`, and they resolve to the same `RollaOpenScreenStatus`; a newer request through any of the four calls supersedes an older one. `openActivityReview` takes the workout's backend id as the Rolla API returns it. The SDK looks for the workout on the device first, then asks the backend; a workout that is not the user's, does not exist, or cannot be loaded (offline and not on the device) resolves ``notFound`` and opens nothing. Deleting the workout from a review opened this way closes the SDK UI and returns to your app. Like `openScreen`, they need `RollaSdkHome` on screen and wait for it the same way.
+
+| Type | Values |
+|------|--------|
+| `RollaMetric` | `steps`, `activeCalories`, `activePoints`, `moveHours`, `sleep`, `restingHeartRate`, `hrv` |
+| `RollaScore` | `health`, `activity`, `readiness`, and the sub-scores `steps`, `moveHours`, `activePoints`, `sleep`, `restingHeartRate`, `hrv` |
+| `RollaDetailRange` | `day` (default, today), `sevenDays`, `thirtyDays`, `year` (each counting today). The user can switch the period on the page |
+
+```dart
+final status = await RollaSDK.openActivityReview(workout.id);
+if (status == RollaOpenScreenStatus.notFound) showWorkoutUnavailable();
+await RollaSDK.openMetricDetail(RollaMetric.sleep, range: RollaDetailRange.sevenDays);
+```
+
 ### `RollaScreen`
 
 The screens your app can open directly — a deliberate whitelist:
 
 | Value | Opens |
 |-------|-------|
+| `activities` | The Activities tab — the dashboard of the user's workouts (Active Points, weekly progress, training, recent activities, records), opened as the SDK root with a titled app bar and back |
 | `activityHistory` | The activity history list — every recorded activity with month/day filtering |
 | `goals` | The goals editor |
 | `home` | The SDK Home screen — restores Home as the root, with its usual bottom navigation and back-to-host button |
@@ -126,7 +150,7 @@ The screens your app can open directly — a deliberate whitelist:
 | `nutrition` | The Nutrition tab, opened as the SDK root — requires the nutrition module to be enabled. When the profile lacks an input for the calorie budget, it asks for it first, as the tab does |
 | `resume` | No navigation at all: the SDK exactly as the user left it. Never `blockedByGate` or `screenDisabled`; resolves `opened` once `RollaSdkHome` is attached |
 
-0.2.0 adds `nutrition`, so an exhaustive `switch` over `RollaScreen` needs that case, or a `default` branch.
+0.2.2 adds `activities` (0.2.0 added `nutrition`), so an exhaustive `switch` over `RollaScreen` needs those cases, or a `default` branch.
 
 ### `RollaOpenScreenStatus`
 
@@ -140,6 +164,7 @@ Every outcome is a typed status — the call never throws:
 | `blockedByGate` | A mandatory startup step (onboarding, consent, permissions, data-source connection), or the access lock screen, is in front of the user. The SDK kept that step in place; the request is not retried |
 | `uiUnavailable` | `RollaSdkHome` did not mount within the wait — nothing was opened. Push your SDK route right after calling |
 | `superseded` | A newer `openScreen` request replaced this one while waiting for the UI — only the latest request is honored |
+| `notFound` | [`openActivityReview`](#detail-pages) only: the workout is not the user's or could not be loaded — nothing was opened |
 
 ## Notification Taps
 

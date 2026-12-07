@@ -23,6 +23,7 @@ rolla.show(from: self)
 | <code>var&nbsp;isPresenting:&nbsp;Bool</code> | `true` from `show(from:)` — or an [`openScreen`](#host-driven-navigation) that presents — until the SDK UI closes |
 | <code>show(from:&nbsp;UIViewController,&nbsp;transition:&nbsp;RollaTransition&nbsp;=&nbsp;.default)</code> | Present the SDK UI modally. `transition` selects the open/close animation — see [RollaTransition](#rollatransition) |
 | <code>openScreen(_:from:transition:completion:)</code> | Open the SDK UI directly on a specific screen — see [Host-Driven Navigation](#host-driven-navigation) |
+| `openActivityReview(activityId:from:transition:completion:)`, `openMetricDetail(_:range:from:transition:completion:)`, `openScoreDetail(_:range:from:transition:completion:)` | Open a workout's review, a metric's or a score's detail page directly — see [Detail pages](#detail-pages) |
 | <code>static&nbsp;notificationTarget(userInfo:)</code> / <code>static&nbsp;notificationTarget(response:)</code> | Resolve a tapped Rolla notification to its destination, ready for `openScreen` — see [notificationTarget](#notificationtarget) |
 | `dismiss()` | Dismiss the SDK UI; the engine stays alive — see [Engine Lifecycle](08-engine-lifecycle.md) |
 
@@ -82,12 +83,38 @@ rolla.openScreen(.insights, from: self, transition: .fade) { status in
 }
 ```
 
+### Detail pages
+
+```swift
+func openActivityReview(activityId: String, from viewController: UIViewController, transition: RollaTransition = .default, completion: @escaping (RollaOpenScreenStatus) -> Void)
+func openMetricDetail(_ metric: RollaMetric, range: RollaDetailRange = .day, from viewController: UIViewController, transition: RollaTransition = .default, completion: @escaping (RollaOpenScreenStatus) -> Void)
+func openScoreDetail(_ score: RollaScore, range: RollaDetailRange = .day, from viewController: UIViewController, transition: RollaTransition = .default, completion: @escaping (RollaOpenScreenStatus) -> Void)
+```
+
+Open a workout's review, a health metric's detail page or a score's detail page directly. They work as `openScreen` does: the page becomes the root of the SDK UI, so back returns the user straight to your app, and they resolve to the same `RollaOpenScreenStatus`; a newer request through any of the four calls supersedes an older one. `openActivityReview` takes the workout's backend id as the Rolla API returns it. The SDK looks for the workout on the device first, then asks the backend; a workout that is not the user's, does not exist, or cannot be loaded (offline and not on the device) resolves ``.notFound`` and opens nothing. Deleting the workout from a review opened this way closes the SDK UI and returns to your app.
+
+| Type | Values |
+|------|--------|
+| `RollaMetric` | `.steps`, `.activeCalories`, `.activePoints`, `.moveHours`, `.sleep`, `.restingHeartRate`, `.hrv` |
+| `RollaScore` | `.health`, `.activity`, `.readiness`, and the sub-scores `.steps`, `.moveHours`, `.activePoints`, `.sleep`, `.restingHeartRate`, `.hrv` |
+| `RollaDetailRange` | `.day` (default, today), `.sevenDays`, `.thirtyDays`, `.year` (each counting today). The user can switch the period on the page |
+
+```swift
+rolla.openActivityReview(activityId: workout.id, from: self) { status in
+    if status == .notFound { showWorkoutUnavailable() }
+}
+rolla.openMetricDetail(.sleep, range: .sevenDays, from: self) { _ in }
+```
+
+Later versions may add cases to these enums, so end a `switch` over them with `@unknown default`.
+
 ### RollaScreen
 
 The screens your app can open directly — a deliberate whitelist:
 
 | Value | Opens |
 |-------|-------|
+| `.activities` | The Activities tab — the dashboard of the user's workouts (Active Points, weekly progress, training, recent activities, records), opened as the SDK root |
 | `.activityHistory` | The activity history list |
 | `.goals` | The goals editor |
 | `.home` | The SDK Home screen — restores Home as the root |
@@ -95,7 +122,7 @@ The screens your app can open directly — a deliberate whitelist:
 | `.nutrition` | The Nutrition screen, opened as the SDK root — requires the nutrition module to be enabled (see [RollaDisabledModule](05-configuration.md#rolladisabledmodule)) |
 | `.resume` | No navigation at all: the SDK exactly as the user left it — the last opened screen while the engine stays alive, or Home on a fresh engine. Always resolves as `.opened` |
 
-Later versions may add cases to `RollaScreen`, so end a `switch` over it with `@unknown default`.
+**New value in 0.2.2.** `RollaScreen` gains `.activities`. A `switch` that covers every case needs one for it. Later versions may add cases to `RollaScreen`, so end a `switch` over it with `@unknown default`.
 
 ### RollaOpenScreenStatus
 
@@ -108,7 +135,10 @@ Every outcome is a typed status — the call never fails silently:
 | `.blockedByGate` | A mandatory startup step (onboarding, consent, permissions, data-source connection) or the access lock screen is in front of the user. If the engine is cold, the SDK opens on that screen; if it is warm and the SDK is hidden, it stays hidden |
 | `.uiUnavailable` | The SDK UI could not be shown — the `from` view controller is not attached to a window, or the SDK never became ready to navigate |
 | `.superseded` | A newer `openScreen` request replaced this one while waiting for the UI — only the latest request is honored |
+| `.notFound` | [`openActivityReview`](#detail-pages) only: the workout is not the user's or could not be loaded — nothing was opened |
 | `.notInitialized` / `.unknownError` | Internal problems; neither is an expected runtime condition |
+
+**New value in 0.2.2.** `RollaOpenScreenStatus` gains `.notFound`. A `switch` that covers every case needs one for it.
 
 Presentation failures additionally fire `rollaDidFailWithError(_:error:)` exactly as a failed `show(from:)` would — the completion status is additive, not a replacement for the delegate.
 
