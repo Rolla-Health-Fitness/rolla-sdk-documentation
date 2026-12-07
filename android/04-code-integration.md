@@ -105,7 +105,7 @@ rolla.listener = object : RollaListener {
 
 All listener methods have default empty implementations, so you only need to override the ones relevant to your use case.
 
-The four above are the presentation and token callbacks — the minimum for a production integration. `RollaListener` has twelve more optional methods that push SDK events to your app (activity lifecycle, sync results, band pairing and live link state, primary source, goals, profile) — see the [RollaListener reference](08-api-reference.md#rollalistener-interface) and its [Host Events](08-api-reference.md#host-events) delivery semantics.
+The four above are the presentation and token callbacks — the minimum for a production integration. `RollaListener` has fourteen more optional methods that push SDK events to your app (activity lifecycle, sync results, band pairing and live link state, primary source, goals, profile, data source connects and historical import progress) — see the [RollaListener reference](08-api-reference.md#rollalistener-interface) and its [Host Events](08-api-reference.md#host-events) delivery semantics.
 
 ## Fragment Support
 

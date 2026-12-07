@@ -22,6 +22,7 @@ Everything you can shape about the SDK — branding, language, modules, data sou
 | `showGoalsSection` | `boolean` | No | `false` | Show the user's goals at the bottom of the Home screen, with an edit action. See [Goals on Home](#goals-on-home) |
 | `oauthCallbackScheme` | `string` | No | unset (browser flow) | Custom URL scheme that brings the user back to your app after a Garmin or Oura sign-in. Must match the `app_scheme` Rolla configures for your partner account; Android apps also register it in their manifest. See [Garmin and Oura Sign-In](#garmin-and-oura-sign-in) |
 | `showAddButton` | `boolean` | No | `true` | The add (+) button at the bottom of the SDK screens, which opens the quick actions (start a workout, log a meal, ...). `false` hides the button and its quick actions, leaving no bottom bar at all. See [Add Button](#add-button) |
+| `showDataSourceScreens` | `boolean` | No | `true` | The SDK's own screens for connecting Garmin, Oura, Apple Health and Health Connect and for the historical import offer. `false` when your app builds them with the [data-source methods](08-api-reference.md#data-sources). See [Data Source Screens](#data-source-screens) |
 
 For the identity and auth essentials (`token`, `partnerId`, `environment`) and a minimal setup example, see [Code Integration](04-code-integration.md).
 
@@ -220,6 +221,18 @@ A hidden source's connect option is suppressed everywhere the user picks a sourc
 | `'oura'` | Oura |
 | `'appleHealth'` | Apple Health (iOS only) |
 | `'healthConnect'` | Health Connect (Android only) |
+
+## Data Source Screens
+
+On by default. The SDK UI offers its own Connections page, asks a user with no data source to pick one, and offers the historical import after a connect. Pass `showDataSourceScreens: false` if your app connects sources and offers the import from its own screens through the [data-source methods](08-api-reference.md#data-sources); the SDK then shows none of those screens. Pairing a Rolla device is not affected: when the device is offered, the Connections row opens its pairing page.
+
+```ts
+const configuration: RollaConfiguration = {
+  token,
+  partnerId,
+  showDataSourceScreens: false,
+};
+```
 
 ## Garmin and Oura Sign-In
 
