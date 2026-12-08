@@ -301,7 +301,7 @@ An activity's `type` is `walk`, `run`, `cycling`, `cardio` or `other`: golf repo
 
 | Event | Method | Fires when |
 |-------|--------|-----------|
-| Connect&nbsp;finished | <code>onDataSourceConnectFinished(rolla,&nbsp;result)</code> | A [`connectDataSource`](#data-sources) call finishes — with the same `RollaConnectResult` its callback receives. Connects made in the SDK UI do not fire it |
+| Connect&nbsp;finished | <code>onDataSourceConnectFinished(rolla,&nbsp;result)</code> | A [`connectDataSource`](#data-sources) call finishes — with the same `RollaConnectResult` its callback receives — or the SDK finishes at start a Garmin / Oura connect whose app was closed by the system during the sign-in (see [How connections behave](#how-connections-behave)). Connects made in the SDK UI do not fire it |
 | Historical&nbsp;import&nbsp;progress | <code>onHistoricalImportProgress(rolla,&nbsp;progress)</code> | Every step of a historical import, whether your app or the SDK's own offer started it — see [Historical import](#historical-import) |
 
 ## Headless Methods
@@ -395,6 +395,13 @@ All six methods start the engine on first use and deliver on the main thread. A 
 | <code>startHistoricalImport(context,&nbsp;source,&nbsp;callback)</code> | Start the import offered for a connected source, after the user accepts your offer — the terminal `RollaHistoricalImportProgress` |
 | <code>skipHistoricalImport(context,&nbsp;source,&nbsp;callback)</code> | Decline the offer — a `RollaDataSourceActionResult`. A skipped import can be offered again |
 
+### Before you start
+
+- **Health Connect:** the Health Connect manifest entries — see [Permissions → Health Connect](03-permissions.md#health-connect-android).
+- **Garmin and Oura:** set [`oauthCallbackScheme`](05-configuration.md) to the `app_scheme` Rolla configures for your partner account, and register the same scheme on `flutter_web_auth_2`'s `CallbackActivity` in your manifest — see [Permissions → Garmin and Oura Sign-In Return](03-permissions.md#garmin-and-oura-sign-in-return-oauthcallbackscheme). The sign-in then runs in an in-app session and returns by itself.
+- **Activity:** pass the activity on screen to `connectDataSource` — see [Connecting from your activity](#connecting-from-your-activity).
+- **Listener:** set `rolla.listener` before the first call that starts the SDK (`warmUpEngine`, `show`, a headless or data-source method), so [`onDataSourceConnectFinished`](#data-source-events) can receive a connect the SDK finishes at start (see below).
+
 ### The flow
 
 1. Read `getDataSources` and show each source whose `isAvailable` is `true` (supported on this device and not in `disabledDataSources`).
@@ -421,9 +428,16 @@ rolla.connectDataSource(activity, RollaDataSource.HEALTH_CONNECT) { result ->
 
 The Health Connect permission screen and the in-app Garmin / Oura sign-in need an activity. While the SDK UI is not on screen, `connectDataSource` starts a transparent SDK activity from the one you pass; it draws nothing, carries the connect, and closes itself when the connect ends. While it is in front, between the provider's screens, it holds touches back from your activity, like a modal. Pass the activity the user tapped in. Nothing to add to your manifest: the SDK declares the activity.
 
+### How connections behave
+
+- **A sign-in the system interrupted.** If Android closes your app while the Garmin or Oura sign-in is open (for example under memory pressure), the `connectDataSource` callback never comes. The next time the SDK starts for the same user, within an hour, it finishes that connect: `CONNECTED` when Rolla's backend has the source (made primary if the call asked for it), otherwise `CANCELLED`. The result goes to `onDataSourceConnectFinished` only, once.
+- **A refused Health Connect permission** answers `PERMISSION_DENIED`. After repeated refusals Android stops showing the permission screen, and the connect answers the same `PERMISSION_DENIED` at once. Either way the SDK cannot ask again: send the user to Health Connect's settings yourself (for example with the `HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS` intent), then connect again. The connect also asks for the activity recognition and location permissions; refusing either answers `PERMISSION_DENIED` too.
+- **Disconnecting Health Connect** removes the connection at Rolla only; the Health Connect permissions stay granted. `getDataSources` shows Rolla's record of the connection, not the system permission state.
+- **The Rolla device** is not in `sources`; it keeps its own pairing flow in the SDK UI.
+
 ### Historical import
 
-Garmin and Oura imports run on Rolla's servers: `startHistoricalImport` answers `CLOUD_STARTED` and the import's state shows in `getDataSources`. A Health Connect import runs on the device, **in the foreground**: keep your progress screen up until the terminal step, and keep the screen on there (`FLAG_KEEP_SCREEN_ON`), since the SDK cannot while none of its screens is shown. Each step goes to `onHistoricalImportProgress(rolla, progress)`, and the callback receives the last one:
+Garmin and Oura imports run on Rolla's servers: `startHistoricalImport` answers `CLOUD_STARTED`, the only step these imports send, and the import's state then shows in `getDataSources`. A Health Connect import runs on the device, **in the foreground**: keep your progress screen up until the terminal step, and keep the screen on there (`FLAG_KEEP_SCREEN_ON`), since the SDK cannot while none of its screens is shown. It sends `STARTED`, `RUNNING` steps and one terminal step to `onHistoricalImportProgress(rolla, progress)`, and the callback receives the last one:
 
 | Phase | Meaning |
 |-------|---------|
@@ -434,7 +448,7 @@ Garmin and Oura imports run on Rolla's servers: `startHistoricalImport` answers 
 | `SKIPPED` | The user declined the offer |
 | `CLOUD_STARTED` | Garmin / Oura: the import runs on the server |
 
-A second `startHistoricalImport` while a run for the same source is going joins that run. If the app is closed mid-run, the import stays in progress on the server, `canStart` turns `true` again, and the next `startHistoricalImport` continues the same window.
+Start or skip only while an import is offered, that is while `historicalImport?.canStart` is `true`; otherwise both answer `IMPORT_NOT_OFFERED`. A second `startHistoricalImport` while a run for the same source is going joins that run. If the app is closed mid-run, the import stays in progress on the server, `canStart` turns `true` again, and the next `startHistoricalImport` continues the same window. A start the SDK refuses before it reaches the server (`NOT_CONNECTED`, `IMPORT_NOT_OFFERED`) answers on the callback only.
 
 ### RollaDataSourcesStatus
 
@@ -442,7 +456,7 @@ A second `startHistoricalImport` while a run for the same source is going joins 
 |-------|---------|
 | `primarySource` | The user's primary source; `BAND` for a Rolla device, `null` when there is none or the read failed |
 | `sources` | One `RollaDataSourceInfo` per source you may offer or the user has connected, in the order the SDK's own picker uses. Also readable by source: `status[RollaDataSource.OURA]` |
-| `error` / `message` | Set when the read failed (`sources` is then empty) |
+| `error` / `message` | Set when the read failed; `sources` then shows no source as connected |
 
 `RollaDataSourceInfo` carries `source`, `isAvailable`, `isConnected`, `isPrimary`, `connectedAt`, `lastSyncAt` (`java.time.Instant`) and `historicalImport` (`null` when the source is not connected or no import exists). `RollaHistoricalImportInfo` carries `state` (`NOT_OFFERED`, `ELIGIBLE`, `QUEUED`, `RUNNING`, `COMPLETED`, `FAILED`, `SKIPPED`), the window `from` / `to`, `canStart`, and `errorCode` for a failed import.
 
@@ -457,22 +471,25 @@ A second `startHistoricalImport` while a run for the same source is going joins 
 
 ### RollaDataSourceError
 
-| Value | Meaning |
-|-------|---------|
-| `NOT_INITIALIZED` | The SDK has no session |
-| `UNSUPPORTED_SOURCE` | `BAND`: pairing a Rolla device stays in the SDK UI |
-| `SOURCE_DISABLED` | The source is in `disabledDataSources` |
-| `NOT_AVAILABLE` | The source does not exist here (`APPLE_HEALTH` on Android, or Health Connect not installed) |
-| `PERMISSION_DENIED` | The user did not grant the health permissions |
-| `PROVIDER_ERROR` | Garmin, Oura or Health Connect reported an error |
-| `INVALID_REQUEST` / `SERVER` / `NETWORK` | The backend refused the request, failed, or could not be reached |
-| `BROWSER_UNAVAILABLE` | No browser could open the provider's sign-in |
-| `ACCESS_REQUIRED` | The user is locked out by access codes (only where Rolla enabled them for your users) |
-| `ALREADY_IN_PROGRESS` | A connect, or an import for this source, is already running |
-| `NOT_CONNECTED` | The source is not connected |
-| `IMPORT_NOT_OFFERED` | No historical import is offered for this source right now |
-| `IMPORT_FAILED` | The on-device import stopped before it finished |
-| `UNKNOWN` | Anything else, including values a newer SDK sends |
+| Value | Meaning | What your app does |
+|-------|---------|--------------------|
+| `NOT_INITIALIZED` | The SDK has no session | Check the token and partner ID in your configuration and call again |
+| `UNSUPPORTED_SOURCE` | `BAND`: pairing a Rolla device stays in the SDK UI | Open the SDK UI for the device |
+| `SOURCE_DISABLED` | The source is in `disabledDataSources` | Do not offer it |
+| `NOT_AVAILABLE` | The source does not exist here (`APPLE_HEALTH` on Android, or Health Connect not installed) | Hide the source, or point the user to Health Connect on Google Play |
+| `PERMISSION_DENIED` | The user refused the Health Connect permissions, or Android no longer shows the permission screen after repeated refusals (also a refused activity recognition or location permission) | Send the user to Health Connect's settings (or your app's settings), then connect again |
+| `PROVIDER_ERROR` | Garmin or Oura refused or failed the sign-in | Let the user try again; contact Rolla if it persists |
+| `INVALID_REQUEST` | The Garmin or Oura sign-in link expired or was refused before the user finished | Start the connect again |
+| `PROVIDER_CREDENTIALS_INVALID` | Your Garmin or Oura developer keys are missing, incomplete or refused | Do not offer a retry: a retry does not help until the keys are fixed. Contact Rolla |
+| `BROWSER_UNAVAILABLE` | No browser could open the provider's sign-in | Ask the user to install or enable a browser, then try again |
+| `NETWORK` | The device could not reach Rolla's backend | Ask the user to check the connection, then try again |
+| `SERVER` | Rolla's backend refused or failed the request | Try again later; contact Rolla with `message` if it persists |
+| `ACCESS_REQUIRED` | The user is locked out by access codes (only where Rolla enabled them for your users) | Open the SDK UI, where the user enters a code |
+| `ALREADY_IN_PROGRESS` | A connect, or an import for this source, is already running (a disconnect also waits for the import) | Wait for the running call or the import's terminal step |
+| `NOT_CONNECTED` | The source is not connected | Read `getDataSources` again and update your screen |
+| `IMPORT_NOT_OFFERED` | No historical import is offered for this source right now | Read `getDataSources` again; offer the import only while `canStart` is `true` |
+| `IMPORT_FAILED` | The on-device import stopped before it finished; what it uploaded stays | Offer to try again: `startHistoricalImport` continues the same window |
+| `UNKNOWN` | Anything else, including values a newer SDK sends | Log `message`; let the user try again |
 
 `message` next to an error is English diagnostic text, not copy for your users. Later versions may add values to these enums, so end a `when` over them with `else`.
 
