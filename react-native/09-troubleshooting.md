@@ -57,6 +57,12 @@ Earlier versions needed two `ZIPFoundation` workarounds in the Podfile: a `pre_i
 
 **Fix:** delete the `pre_install` block and the `ZIPFoundation` branch, keep the rest of `post_install` with the raise-to-15.1 loop, and run `cd ios && pod install`. The result is the Podfile in [Installation → iOS](02-installation.md#2-ios--podfile). Left in place, the 14.0 pin fails the build on Xcode 27, which no longer builds for iOS 14.
 
+### iOS build fails in `fmt` with `call to consteval function ... is not a constant expression`
+
+**Cause:** Xcode 27's clang rejects the `fmt` 11.0.2 pod that React Native 0.80.3 ships when it is compiled as C++20. It is unrelated to Rolla and goes away with a React Native upgrade.
+
+**Fix:** compile the `fmt` target as C++17 in your `post_install` hook, as the Podfile in [Installation → iOS](02-installation.md#2-ios--podfile) does, then run `cd ios && pod install`.
+
 ### Device install rejects with `parent bundle has the same identifier as sub-bundle`
 
 **Cause:** `PRODUCT_BUNDLE_IDENTIFIER=…` was passed as a global `xcodebuild` override. The override propagates to the bundles CocoaPods builds for your pods, and `devicectl` refuses to install.

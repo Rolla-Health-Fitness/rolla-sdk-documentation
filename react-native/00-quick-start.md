@@ -17,9 +17,9 @@ Your app must register users and obtain access tokens from Rolla's authenticatio
 ## 1. Install the Wrapper
 
 ```sh
-npm install @rolla-health/react-native-sdk@0.2.1 --save-exact
+npm install @rolla-health/react-native-sdk@0.2.2 --save-exact
 # or
-yarn add -E @rolla-health/react-native-sdk@0.2.1
+yarn add -E @rolla-health/react-native-sdk@0.2.2
 ```
 
 > A fresh React Native 0.80 template needs `--legacy-peer-deps` with npm because its `react-test-renderer@18` conflicts with React 19 — see [Installation](02-installation.md#1-install-the-package).
@@ -182,7 +182,7 @@ export function RollaScreen({ session }: { session: Session }) {
 - **Permissions:** Set up the `Info.plist` keys, entitlements, Mapbox token and manifest entries — [Permissions & Entitlements](03-permissions.md)
 - **Configuration:** Customize branding, force a UI language, and control module and data-source visibility — [Configuration](05-configuration.md)
 - **Token details:** Full token lifecycle and edge cases — [Token Management](06-token-management.md)
-- **Beyond the modal:** Headless calls, `openScreen`, notification taps and the 12 host events — [API Reference](08-api-reference.md)
+- **Beyond the modal:** Headless calls, `openScreen`, notification taps and the 14 host events — [API Reference](08-api-reference.md)
 
 ---
 

@@ -6,8 +6,8 @@ A complete, step-by-step guide to integrating the Rolla SDK into your React Nati
 
 The wrapper is a TurboModule over the **same** native iOS pod (`RollaSDK`) and Android Maven artifact (`com.rolla.sdk:android_release`) that the [iOS](../ios/README.md) and [Android](../android/README.md) guides document. The Flutter engine, Bluetooth and GPS handling, foreground services, and all SDK UI live inside those native artifacts — your React Native code never sees Flutter. Everything that happens inside your `ios/` and `android/` projects (entitlements, manifests, widget extensions) works exactly as in a native app, so this guide links to the native pages for that and documents the React Native surface itself.
 
-**Wrapper version this guide targets:** `@rolla-health/react-native-sdk@0.2.1`
-**Native SDK it links:** `0.2.1` (iOS pod `RollaSDK` and Android `com.rolla.sdk:android_release`) — pinned by the wrapper, never declared by you
+**Wrapper version this guide targets:** `@rolla-health/react-native-sdk@0.2.2`
+**Native SDK it links:** `0.2.2` (iOS pod `RollaSDK` and Android `com.rolla.sdk:android_release`) — pinned by the wrapper, never declared by you
 
 The package is released in lockstep with the native SDK: its version is the native version it links. Pin the exact version. See [Prerequisites → Versioning](01-prerequisites.md#versioning).
 
@@ -21,7 +21,7 @@ The package is released in lockstep with the native SDK: its version is the nati
 5. **[Configuration](05-configuration.md)** — Every `RollaConfiguration` field: branding, language, module disabling, data-source hiding, Garmin and Oura sign-in, transitions
 6. **[Token Management](06-token-management.md)** — Token lifecycle, the token events, pushing new tokens, clearing sessions
 7. **[Engine Lifecycle](07-engine-lifecycle.md)** — Warm-up, dismissal, destroying the engine, applying a changed configuration
-8. **[API Reference](08-api-reference.md)** — Every `Rolla` method, host-driven navigation, notification taps, all 17 events, headless methods, errors, close reasons
+8. **[API Reference](08-api-reference.md)** — Every `Rolla` method, host-driven navigation, notification taps, detail pages, all 19 events, headless methods, data sources, errors, close reasons
 9. **[Troubleshooting](09-troubleshooting.md)** — React Native-specific symptoms and remedies, debug logs, support
 
 ---

@@ -5,9 +5,9 @@ Install the wrapper from npm, then apply the iOS Podfile and Android Gradle chan
 ## 1. Install the Package
 
 ```sh
-npm install @rolla-health/react-native-sdk@0.2.1 --save-exact
+npm install @rolla-health/react-native-sdk@0.2.2 --save-exact
 # or
-yarn add -E @rolla-health/react-native-sdk@0.2.1
+yarn add -E @rolla-health/react-native-sdk@0.2.2
 ```
 
 Both flags write the exact version — a caret here is the one thing the [Versioning](01-prerequisites.md#versioning) rules forbid. No authentication is required — the package is published to the public npm registry. Your `package.json` should end up with an exact pin for the wrapper and for React (see [Prerequisites → React version pin](01-prerequisites.md#react-version-pin)):
@@ -17,7 +17,7 @@ Both flags write the exact version — a caret here is the one thing the [Versio
   "dependencies": {
     "react": "19.1.0",
     "react-native": "0.80.3",
-    "@rolla-health/react-native-sdk": "0.2.1"
+    "@rolla-health/react-native-sdk": "0.2.2"
   }
 }
 ```
@@ -60,6 +60,12 @@ target 'YourApp' do
         # Xcode 15+ ships User Script Sandboxing on by default. CocoaPods'
         # resource-copy scripts for vendored xcframeworks need it off.
         c.build_settings['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO'
+
+        # Xcode 27's clang rejects fmt 11.0.2 (React Native 0.80.3) under C++20.
+        # Unrelated to Rolla; goes away with a React Native upgrade.
+        if target.name == 'fmt'
+          c.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++17'
+        end
 
         # Xcode 27 builds nothing below iOS 15.0. react_native_post_install
         # raises the pods but not their resource bundles, and the privacy
@@ -168,7 +174,7 @@ Autolinking registers the `RollaWrapper` TurboModule — nothing to add to `getP
 Build on a physical device and call `Rolla.getNativeSdkVersion()` once on app load:
 
 ```ts
-const version = await Rolla.getNativeSdkVersion(); // '0.2.1' for package 0.2.1
+const version = await Rolla.getNativeSdkVersion(); // '0.2.2' for package 0.2.2
 ```
 
 Resolving proves the TurboModule is wired up. If you instead get `Invariant Violation: TurboModuleRegistry.getEnforcing('RollaWrapper') could not be found`, autolinking did not pick up the wrapper — see [Troubleshooting](09-troubleshooting.md#invariant-violation-turbomoduleregistrygetenforcingrollawrapper-could-not-be-found).

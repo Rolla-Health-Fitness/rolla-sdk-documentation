@@ -1,12 +1,12 @@
 # API Reference
 
-The public Dart surface of `rolla_sdk` 0.2.1. Everything below is exported from the package root:
+The public Dart surface of `rolla_sdk` 0.2.2. Everything below is exported from the package root:
 
 ```dart
 import 'package:rolla_sdk/rolla_sdk.dart';
 ```
 
-**On this page:** [`RollaSDK`](#rollasdk) · [`RollaSdkHome`](#rollasdkhome) · [Host-driven navigation](#host-driven-navigation) · [Notification taps](#notification-taps) · [Headless calls](#headless-calls) · [Types & enums](#types--enums) · [Other exports](#other-exports) · [Not available in Flutter](#not-available-in-flutter)
+**On this page:** [`RollaSDK`](#rollasdk) · [`RollaSdkHome`](#rollasdkhome) · [Host-driven navigation](#host-driven-navigation) · [Notification taps](#notification-taps) · [Headless calls](#headless-calls) · [Data sources](#data-sources) · [Types & enums](#types--enums) · [Other exports](#other-exports) · [Not available in Flutter](#not-available-in-flutter)
 
 ## `RollaSDK`
 
@@ -34,6 +34,7 @@ static Future<void> initializeWithToken({
   bool showBackButton = false,
   bool showOptionsButton = true,
   bool showGoalsSection = false,
+  bool showDataSourceScreens = true,
   bool removeRollaBandReferences = true,
   bool showAccountSettings = false,
   bool? isProfileComplete,
@@ -62,9 +63,11 @@ static Future<void> initializeWithToken({
 | Member | Description |
 |--------|-------------|
 | <code>static&nbsp;Future&lt;RollaOpenScreenStatus&gt;&nbsp;openScreen(RollaScreen&nbsp;screen)</code> | Open the SDK UI directly on a specific screen — see [Host-driven navigation](#host-driven-navigation) |
+| `openActivityReview`, `openMetricDetail`, `openScoreDetail` | Open a workout's review, a metric's or a score's detail page directly — see [Detail pages](#detail-pages) |
 | <code>static&nbsp;Future&lt;RollaSyncResult&gt;&nbsp;syncHealthData({bool&nbsp;includeSamples&nbsp;=&nbsp;false})</code> | Headless sync of the user's primary data source — see [`syncHealthData`](#synchealthdata) |
 | <code>static&nbsp;Future&lt;BandBatteryResult&gt;&nbsp;getBandBatteryLevel()</code> | Headless live battery read from the paired Rolla Band — see [`getBandBatteryLevel`](#getbandbatterylevel) |
 | <code>static&nbsp;Future&lt;PairedBandResult&gt;&nbsp;getPairedBandInfo()</code> | Headless paired-band query, zero Bluetooth — see [`getPairedBandInfo`](#getpairedbandinfo) |
+| `getDataSources`, `connectDataSource`, `disconnectDataSource`, `setPrimaryDataSource`, `startHistoricalImport`, `skipHistoricalImport`, `dataSourceConnectFinished`, `historicalImportProgress` | Connect data sources and run the historical import from your own screens — see [Data sources](#data-sources) |
 | <code>static&nbsp;Future&lt;void&gt;&nbsp;handleInsightGenerationPush({required&nbsp;String&nbsp;trigger,&nbsp;required&nbsp;String&nbsp;status})</code> | Forward a Rolla data-only FCM push (`{ trigger, status }`). `complete` refreshes the insights feed; any other status asks the backend for the generation state, so the feed's indicator for an insight in progress appears sooner (it does not depend on the push). Only relevant if your app owns Firebase Messaging and forwards Rolla pushes |
 
 > **Advanced:** `RollaSDK.initialize(config: RollaSDKConfig(...))` lets you supply a custom `RollaAuthProvider` instead of a token. Most integrations should use `initializeWithToken`; the configuration options above are only supported via `initializeWithToken`. The other public statics on `RollaSDK` (`instance`, `reset`, the `set…` methods, `runDeliberateLogout`, the configuration getters and the rest) are not part of the integration this guide describes — do not call them.
@@ -111,12 +114,35 @@ if (status != RollaOpenScreenStatus.opened) {
 
 Pass `onRequestDismiss` whenever you use `openScreen`, even with `showBackButton` off: it is how the opened screen's back affordance exits to your app.
 
+### Detail pages
+
+```dart
+static Future<RollaOpenScreenStatus> openActivityReview(String activityId)
+static Future<RollaOpenScreenStatus> openMetricDetail(RollaMetric metric, {RollaDetailRange range = RollaDetailRange.day})
+static Future<RollaOpenScreenStatus> openScoreDetail(RollaScore score, {RollaDetailRange range = RollaDetailRange.day})
+```
+
+Open a workout's review, a health metric's detail page or a score's detail page directly. They work as `openScreen` does: the page becomes the root of the SDK UI, so back returns the user straight to your app through `onRequestDismiss`, and they resolve to the same `RollaOpenScreenStatus`; a newer request through any of the four calls supersedes an older one. `openActivityReview` takes the workout's backend id as the Rolla API returns it. The SDK looks for the workout on the device first, then asks the backend; a workout that is not the user's, does not exist, or cannot be loaded (offline and not on the device) resolves ``notFound`` and opens nothing. Deleting the workout from a review opened this way closes the SDK UI and returns to your app. Like `openScreen`, they need `RollaSdkHome` on screen and wait for it the same way.
+
+| Type | Values |
+|------|--------|
+| `RollaMetric` | `steps`, `activeCalories`, `activePoints`, `moveHours`, `sleep`, `restingHeartRate`, `hrv` |
+| `RollaScore` | `health`, `activity`, `readiness`, and the sub-scores `steps`, `moveHours`, `activePoints`, `sleep`, `restingHeartRate`, `hrv` |
+| `RollaDetailRange` | `day` (default, today), `sevenDays`, `thirtyDays`, `year` (each counting today). The user can switch the period on the page |
+
+```dart
+final status = await RollaSDK.openActivityReview(workout.id);
+if (status == RollaOpenScreenStatus.notFound) showWorkoutUnavailable();
+await RollaSDK.openMetricDetail(RollaMetric.sleep, range: RollaDetailRange.sevenDays);
+```
+
 ### `RollaScreen`
 
 The screens your app can open directly — a deliberate whitelist:
 
 | Value | Opens |
 |-------|-------|
+| `activities` | The Activities tab — the dashboard of the user's workouts (Active Points, weekly progress, training, recent activities, records), opened as the SDK root with a titled app bar and back |
 | `activityHistory` | The activity history list — every recorded activity with month/day filtering |
 | `goals` | The goals editor |
 | `home` | The SDK Home screen — restores Home as the root, with its usual bottom navigation and back-to-host button |
@@ -124,7 +150,7 @@ The screens your app can open directly — a deliberate whitelist:
 | `nutrition` | The Nutrition tab, opened as the SDK root — requires the nutrition module to be enabled. When the profile lacks an input for the calorie budget, it asks for it first, as the tab does |
 | `resume` | No navigation at all: the SDK exactly as the user left it. Never `blockedByGate` or `screenDisabled`; resolves `opened` once `RollaSdkHome` is attached |
 
-0.2.0 adds `nutrition`, so an exhaustive `switch` over `RollaScreen` needs that case, or a `default` branch.
+0.2.2 adds `activities` (0.2.0 added `nutrition`), so an exhaustive `switch` over `RollaScreen` needs those cases, or a `default` branch.
 
 ### `RollaOpenScreenStatus`
 
@@ -138,6 +164,7 @@ Every outcome is a typed status — the call never throws:
 | `blockedByGate` | A mandatory startup step (onboarding, consent, permissions, data-source connection), or the access lock screen, is in front of the user. The SDK kept that step in place; the request is not retried |
 | `uiUnavailable` | `RollaSdkHome` did not mount within the wait — nothing was opened. Push your SDK route right after calling |
 | `superseded` | A newer `openScreen` request replaced this one while waiting for the UI — only the latest request is honored |
+| `notFound` | [`openActivityReview`](#detail-pages) only: the workout is not the user's or could not be loaded — nothing was opened |
 
 ## Notification Taps
 
@@ -228,6 +255,126 @@ if (paired.isPaired) {
   debugPrint('Band: ${paired.band!.macAddress}');
 }
 ```
+
+## Data Sources
+
+Build your own screens for connecting Garmin, Oura, Apple Health and Health Connect, and for the historical import offer and its progress, while the SDK does the work: the provider's sign-in or the health permission, registering the connection, and reading and uploading the history. Pass [`showDataSourceScreens: false`](05-configuration.md#data-source-screens) so the SDK UI does not offer its own. Pairing a Rolla device stays in the SDK UI.
+
+The calls need only `initializeWithToken`; `RollaSdkHome` does not have to be on screen. They never throw: a refusal is a typed [`RollaDataSourceError`](#rolladatasourceerror) on the result, so you can word each case your own way, and `notInitialized` before `initializeWithToken` completes.
+
+| Member | Description |
+|--------|-------------|
+| <code>static&nbsp;Future&lt;RollaDataSourcesStatus&gt;&nbsp;getDataSources()</code> | Each source's connection, which one is primary, and its historical import state |
+| <code>static&nbsp;Future&lt;RollaConnectResult&gt;&nbsp;connectDataSource(RollaDataSource&nbsp;source,&nbsp;{bool&nbsp;setAsPrimary&nbsp;=&nbsp;true})</code> | Connect a source |
+| <code>static&nbsp;Future&lt;RollaDataSourceActionResult&gt;&nbsp;disconnectDataSource(RollaDataSource&nbsp;source)</code> | Disconnect a source; when it was primary, the next connected source becomes primary |
+| <code>static&nbsp;Future&lt;RollaDataSourceActionResult&gt;&nbsp;setPrimaryDataSource(RollaDataSource&nbsp;source)</code> | Make a connected source the primary one |
+| <code>static&nbsp;Future&lt;RollaHistoricalImportProgress&gt;&nbsp;startHistoricalImport(RollaDataSource&nbsp;source)</code> | Start the import offered for a connected source, after the user accepts your offer, or run a failed import again; completes with the terminal step |
+| <code>static&nbsp;Future&lt;RollaDataSourceActionResult&gt;&nbsp;skipHistoricalImport(RollaDataSource&nbsp;source)</code> | Decline the offer, or a failed import offered again. A skipped import can be offered again |
+| <code>static&nbsp;Stream&lt;RollaConnectResult&gt;&nbsp;get&nbsp;dataSourceConnectFinished</code> | The result of every `connectDataSource` call as it ends, and of a Garmin / Oura connect the SDK finished at start (see [How connections behave](#how-connections-behave)). Works before `initializeWithToken`; a result finished at start while nothing listens is kept for the first listener. Connects made in the SDK UI do not appear |
+| <code>static&nbsp;Stream&lt;RollaHistoricalImportProgress&gt;&nbsp;get&nbsp;historicalImportProgress</code> | Every step of every historical import, whether your app or the SDK's own offer started it. Empty until `initializeWithToken`; listen again after a re-initialization |
+
+### Before you start
+
+- **Apple Health (iOS):** the `NSHealthShareUsageDescription` key and the HealthKit capability — see [Permissions → Info.plist](03-permissions.md#infoplist) and [Entitlements](03-permissions.md#entitlements).
+- **Health Connect (Android):** a `FlutterFragmentActivity` and the Health Connect manifest entries — see [Permissions → Host Activity](03-permissions.md#host-activity) and [AndroidManifest.xml](03-permissions.md#androidmanifestxml).
+- **Garmin and Oura:** pass [`oauthCallbackScheme`](05-configuration.md#initializewithtoken-parameters), the `app_scheme` Rolla configures for your partner account, so the sign-in runs in an in-app session and returns by itself. iOS needs no URL scheme registration; Android registers the same scheme on `flutter_web_auth_2`'s `CallbackActivity` — see [Permissions → Garmin and Oura Sign-In Return](03-permissions.md#garmin-and-oura-sign-in-return-oauthcallbackscheme).
+- **Connect results:** listen to `dataSourceConnectFinished` from a place that lives for the whole app session, so a connect the SDK finishes at start reaches your UI.
+
+### The flow
+
+1. Read `getDataSources` and show each source whose `isAvailable` is `true` (supported on this platform and not in `disabledDataSources`).
+2. On tap, call `connectDataSource`. For Garmin and Oura the sign-in runs in an in-app session when [`oauthCallbackScheme`](05-configuration.md#initializewithtoken-parameters) is set; without it the sign-in opens in the browser, the result is `openedInBrowser`, and the connection completes there, so read `getDataSources` again when your app resumes.
+3. Read `getDataSources` again. A source whose `historicalImport?.canStart` is `true` can be offered an import: show your offer, then call `startHistoricalImport` or `skipHistoricalImport`. When its `state` is `failed`, the last import stopped with an error, so word the offer as a retry. The SDK never starts an import on its own.
+4. Follow the import on `historicalImportProgress`.
+
+```dart
+final connect = await RollaSDK.connectDataSource(RollaDataSource.oura);
+switch (connect.outcome) {
+  case RollaConnectOutcome.connected:
+    final status = await RollaSDK.getDataSources();
+    if (status[RollaDataSource.oura]?.historicalImport?.canStart ?? false) {
+      showImportOffer(RollaDataSource.oura); // your screen; calls startHistoricalImport on accept
+    }
+  case RollaConnectOutcome.failed:
+    showError(connect.error); // e.g. permissionDenied, network
+  default:
+    break;
+}
+```
+
+### How connections behave
+
+- **A sign-in the system interrupted.** If the system closes your app while the Garmin or Oura sign-in is open (Android does under memory pressure), the `connectDataSource` future never completes. The next time `initializeWithToken` runs for the same user, within an hour, the SDK finishes that connect: `connected` when Rolla's backend has the source (made primary if the call asked for it), otherwise `cancelled`. The result goes to `dataSourceConnectFinished` only, once.
+- **A refused Health Connect permission** completes with `permissionDenied`. After repeated refusals Android stops showing the permission screen, and the connect completes with the same `permissionDenied` at once. Either way the SDK cannot ask again: send the user to Health Connect's settings yourself, then connect again. The connect also asks for the activity recognition and location permissions; refusing either is `permissionDenied` too.
+- **Apple Health permissions.** HealthKit does not tell apps whether the user refused read access, so an Apple Health connect completes with `connected` even when the user turned every type off; its data then does not arrive. Apple Health never answers `permissionDenied`.
+- **Disconnecting Apple Health or Health Connect** removes the connection at Rolla only; the system permissions stay granted. `getDataSources` shows Rolla's record of the connection, not the system permission state.
+- **The Rolla device** is not in `sources`; it keeps its own pairing flow in the SDK UI.
+
+### Historical import
+
+Garmin and Oura imports run on Rolla's servers: `startHistoricalImport` completes with `cloudStarted`, the only step these imports send, and the import's state then shows in `getDataSources`. An Apple Health or Health Connect import runs on the device, **in the foreground**: keep your progress screen up until the terminal step (the SDK keeps the screen on while the run lasts). It sends `started`, `running` steps and one terminal step on `historicalImportProgress`:
+
+```dart
+final sub = RollaSDK.historicalImportProgress.listen((step) {
+  setState(() => _progress = step.fraction);
+});
+final result = await RollaSDK.startHistoricalImport(RollaDataSource.appleHealth);
+await sub.cancel();
+```
+
+| Phase | Meaning |
+|-------|---------|
+| `started` | The backend accepted the import; `from` / `to` carry the window it accepted |
+| `running` | Reading and uploading; `stage` is the kind of data being read (`heartRate`, `hrv`, `steps`, `sleep`, `weight`, `bloodPressure`, `workouts`, in that order), `stageIndex` / `stageCount` its position, `fraction` the overall progress from 0 to 1 |
+| `completed` | Every stage finished; `anyDataImported` says whether anything reached the server |
+| `failed` | Refused or stopped; `error` says why (`importFailed` when the run stopped, with `stage` where it stopped) |
+| `skipped` | The user declined the offer |
+| `cloudStarted` | Garmin / Oura: the import runs on the server |
+
+`historicalImport?.canStart` is `true` while an import is offered: its `state` is `eligible` (not answered yet), `skipped` (declined, and offered again) or `failed` (the last import stopped with an error). It is also `true` for an Apple Health or Health Connect import that stopped because the app was closed mid-run (see below). Start or skip only then; otherwise both answer `importNotOffered`. For a failed import, `startHistoricalImport` runs the same window again and `skipHistoricalImport` declines it; `errorCode` stays set while the failed import is offered. The SDK's own screens offer a failed import again as a retry, from the source's Import history action, and never open that offer by themselves. A second `startHistoricalImport` while a run for the same source is going joins that run. If the app is closed mid-run, the import stays in progress on the server, `canStart` turns `true` again, and the next `startHistoricalImport` continues the same window. A start the SDK refuses before it reaches the server (`notConnected`, `importNotOffered`) completes the future only and does not appear on `historicalImportProgress`.
+
+### `RollaDataSourcesStatus`
+
+| Field | Meaning |
+|-------|---------|
+| `primarySource` | The user's primary source; `RollaDataSource.band` for a Rolla device, `null` when there is none or the read failed |
+| `sources` | One `RollaDataSourceInfo` per source you may offer or the user has connected, in the order the SDK's own picker uses. Also readable by source: `status[RollaDataSource.oura]` |
+| `error` / `message` | Set when the read failed; `sources` then shows no source as connected (and is empty for `notInitialized`) |
+
+`RollaDataSourceInfo` carries `source`, `isAvailable`, `isConnected`, `isPrimary`, `connectedAt`, `lastSyncAt` and `historicalImport` (`null` when the source is not connected or no import exists). `RollaHistoricalImportInfo` carries `state` (`notOffered`, `eligible`, `queued`, `running`, `completed`, `failed`, `skipped`), the window `from` / `to`, `canStart`, and `errorCode` for a failed import.
+
+### `RollaConnectResult`
+
+| Field | Meaning |
+|-------|---------|
+| `outcome` | `connected`, `cancelled` (the user closed the sign-in or the permission screen), `failed` (see `error`), `openedInBrowser` (no `oauthCallbackScheme`; finish in the browser) |
+| `error` / `message` | Set on `failed` |
+| `isPrimary` | Whether the source is now the primary one |
+| `exerciseRoutePermissionMissing` | Health Connect: connected, but the exercise route permission was not granted, so workouts come without their routes |
+
+### `RollaDataSourceError`
+
+| Value | Meaning | What your app does |
+|-------|---------|--------------------|
+| `notInitialized` | `initializeWithToken` has not completed | Call after `initializeWithToken` completes |
+| `unsupportedSource` | `band`: pairing a Rolla device stays in the SDK UI | Open `RollaSdkHome` for the device |
+| `sourceDisabled` | The source is in `disabledDataSources` | Do not offer it |
+| `notAvailable` | The source does not exist here (Apple Health on Android, Health Connect on iOS or not installed, no HealthKit) | Hide the source, or point the user to Health Connect on Google Play |
+| `permissionDenied` | Health Connect: the user refused the permissions, or Android no longer shows the permission screen after repeated refusals (also a refused activity recognition or location permission). Never on Apple Health | Send the user to Health Connect's settings (or your app's settings), then connect again |
+| `providerError` | Garmin or Oura refused or failed the sign-in | Let the user try again; contact Rolla if it persists |
+| `invalidRequest` | The Garmin or Oura sign-in link expired or was refused before the user finished | Start the connect again |
+| `providerCredentialsInvalid` | The Garmin or Oura app Rolla set up for your partner account cannot be used right now | Do not offer a retry: a retry does not help until Rolla has fixed it. Contact Rolla |
+| `browserUnavailable` | No browser could open the provider's sign-in | Ask the user to install or enable a browser, then try again |
+| `network` | The device could not reach Rolla's backend | Ask the user to check the connection, then try again |
+| `server` | Rolla's backend refused or failed the request | Try again later; contact Rolla with `message` if it persists |
+| `accessRequired` | The user is locked out by access codes (only where Rolla enabled them for your users) | Open `RollaSdkHome`, where the user enters a code |
+| `alreadyInProgress` | A connect, or an import for this source, is already running (a disconnect also waits for the import) | Wait for the running call or the import's terminal step |
+| `notConnected` | The source is not connected | Read `getDataSources` again and update your screen |
+| `importNotOffered` | No historical import is offered for this source right now: there is none, it completed, or Garmin or Oura is still running it | Read `getDataSources` again; offer the import only while `canStart` is `true` |
+| `importFailed` | The on-device import stopped before it finished; what it uploaded stays | Offer to try again: `canStart` is `true` for it, and `startHistoricalImport` runs the same window again |
+| `unknown` | Anything else | Log `message`; let the user try again |
+
+`message` next to an error is English diagnostic text, not copy for your users. Later versions may add values to these enums, so give a `switch` over them a `default` branch.
 
 ## Types & Enums
 
@@ -406,9 +553,9 @@ class RollaBandInfo {
 
 ## Not Available in Flutter
 
-The native wrappers expose a few things the Dart package does not. These remain native-only in 0.2.1:
+The native wrappers expose a few things the Dart package does not. These remain native-only in 0.2.2:
 
-- **Host event callbacks** (`rollaDidCompleteActivity`, `onBandPaired`, `onUiSyncCompleted`, …): there is no event-listener API. In Flutter you observe the SDK lifecycle through the callbacks you pass to `initializeWithToken` (`onLogout`, `onSessionExpired`, `onRequestDismiss`, `onTokenExpired`) and the typed results of the headless calls.
+- **Host event callbacks** (`rollaDidCompleteActivity`, `onBandPaired`, `onUiSyncCompleted`, …): there is no event-listener API. In Flutter you observe the SDK lifecycle through the callbacks you pass to `initializeWithToken` (`onLogout`, `onSessionExpired`, `onRequestDismiss`, `onTokenExpired`) and the typed results of the headless calls; a historical import reports its steps on [`RollaSDK.historicalImportProgress`](#data-sources), and a data-source connect its result on [`RollaSDK.dataSourceConnectFinished`](#data-sources).
 - **The token-rotation callback** (`rollaDidRefreshToken` / `onTokenRefreshed`): the SDK keeps the rotated pair in its own storage and ignores an older pair passed to `initializeWithToken` or `updateToken` later, so the pair your app holds never overwrites a newer one — see [Token Management](06-token-management.md#your-apps-responsibilities).
 - **`notificationTarget`**: the SDK routes its own notification taps itself — see [Notification taps](#notification-taps).
 - **`warmUpEngine` / `destroyEngine` / `clearSession`**: there is no separate engine. `initializeWithToken` is the warm-up, `RollaSDK.logout()` the session clear.

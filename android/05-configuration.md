@@ -22,6 +22,7 @@ Everything you can shape about the SDK — branding, language, modules, data sou
 | `showGoalsSection` | `Boolean` | No | `false` | Show the user's goals at the bottom of the Home screen, with an edit action. See [Goals on Home](#goals-on-home) |
 | `oauthCallbackScheme` | `String?` | No | `null` (browser flow) | Custom URL scheme that brings the user back to your app after a Garmin or Oura sign-in: the connect runs in an in-app sign-in session that closes itself when the provider is done. Must match the `app_scheme` Rolla configures for your partner account, and the same scheme must be registered on `flutter_web_auth_2`'s `CallbackActivity` in your manifest — see [Permissions → Garmin and Oura Sign-In Return](03-permissions.md#garmin-and-oura-sign-in-return-oauthcallbackscheme). `null` keeps the existing flow in the external browser |
 | `showAddButton` | `Boolean` | No | `true` | The add (+) button at the bottom of the SDK screens, which opens the quick actions (start a workout, log a meal, ...). `false` hides the button and its quick actions, leaving no bottom bar at all. See [Add Button](#add-button) |
+| `showDataSourceScreens` | `Boolean` | No | `true` | The SDK's own screens for connecting Garmin, Oura and Health Connect and for the historical import offer. `false` when your app builds them with the [data-source methods](08-api-reference.md#data-sources). See [Data Source Screens](#data-source-screens) |
 
 For the identity and auth essentials (`token`, `partnerId`, `environment`) and a minimal setup example, see [Code Integration](04-code-integration.md).
 
@@ -149,7 +150,7 @@ Leaderboards let users compare their Health Score or Active Points against other
 
 Insights are short personalized reads generated from the user's own health data, refreshed as new data syncs. Disable the module to remove the feed and every path to it from the SDK UI.
 
-The Home screen's Overview section shows one entry card, in the tab order: a Nutrition row, then an Insights row carrying the unread count. Each row opens its screen, and leaving the screen returns to Home. Disabling a module removes only its row; with both disabled, there is no card.
+The Home screen's Overview section shows one entry card, in the tab order: an Activities row (always shown), a Nutrition row, then an Insights row carrying the unread count. Each row opens its screen, and leaving the screen returns to Home. Disabling a module removes only its row.
 
 Nutrition is on by default. It adds the Nutrition screen, reached from its row in the Home entry card, a Meal entry in the quick-action (+) menu, and calls to the nutrition endpoints. It covers the daily calorie budget, meals, water, weight goals, meal plans and reusable day templates, all stored on the user's account. The budget needs the profile's gender, height and birthdate, a weight reading and a chosen weight goal; the screen asks for whatever is missing before it opens — see the [Profile guide](../sdk-auth-api/03-profile.md) for setting profile data in advance.
 
@@ -176,6 +177,18 @@ val configuration = RollaConfiguration(
     token = token,
     partnerId = partnerId,
     showAddButton = false
+)
+```
+
+## Data Source Screens
+
+On by default. The SDK UI offers its own Connections page, asks a user with no data source to pick one, and offers the historical import after a connect. Pass `showDataSourceScreens = false` if your app connects sources and offers the import from its own screens through the [data-source methods](08-api-reference.md#data-sources); the SDK then shows none of those screens. Pairing a Rolla device is not affected: when the device is offered, the Connections row opens its pairing page.
+
+```kotlin
+val configuration = RollaConfiguration(
+    token = token,
+    partnerId = partnerId,
+    showDataSourceScreens = false
 )
 ```
 

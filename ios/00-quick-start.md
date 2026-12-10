@@ -30,7 +30,7 @@ source 'https://cdn.cocoapods.org/'
 
 target 'YourApp' do
   use_frameworks!
-  pod 'RollaSDK', '0.2.1'
+  pod 'RollaSDK', '0.2.2'
 end
 ```
 

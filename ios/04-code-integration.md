@@ -91,7 +91,7 @@ extension YourViewController: RollaDelegate {
 
 All delegate methods have default empty implementations, so you only need to implement the ones relevant to your use case.
 
-The four above are the presentation and token callbacks — the minimum for a production integration. `RollaDelegate` has twelve more optional methods that push SDK events to your app (activity lifecycle, sync results, band pairing and live link state, primary source, goals, profile) — see the [RollaDelegate reference](10-api-reference.md#rolladelegate-protocol) and its [Host Events](10-api-reference.md#host-events) delivery semantics.
+The four above are the presentation and token callbacks — the minimum for a production integration. `RollaDelegate` has fourteen more optional methods that push SDK events to your app (activity lifecycle, sync results, band pairing and live link state, primary source, goals, profile, data source connects and historical import progress) — see the [RollaDelegate reference](10-api-reference.md#rolladelegate-protocol) and its [Host Events](10-api-reference.md#host-events) delivery semantics.
 
 ## Threading
 

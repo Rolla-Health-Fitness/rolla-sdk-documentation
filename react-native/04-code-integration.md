@@ -35,7 +35,7 @@ const configuration: RollaConfiguration = {
 };
 ```
 
-These are the identity and auth essentials. `RollaConfiguration` also takes `branding`, `language`, `disabledModules`, `disabledDataSources`, `userId`, `showOptionsButton`, `showGoalsSection`, `showAddButton` and `oauthCallbackScheme` — see [Configuration](05-configuration.md) for the full reference.
+These are the identity and auth essentials. `RollaConfiguration` also takes `branding`, `language`, `disabledModules`, `disabledDataSources`, `userId`, `showOptionsButton`, `showGoalsSection`, `showAddButton`, `showDataSourceScreens` and `oauthCallbackScheme` — see [Configuration](05-configuration.md) for the full reference.
 
 ### Environment Values
 
@@ -102,7 +102,7 @@ useEffect(() => {
 }, []);
 ```
 
-The four above are the presentation and token events — the minimum for a production integration. Twelve more observational events push SDK happenings to your app (activity lifecycle, sync results, band pairing and live link state, primary source, goals, profile), plus `onNotificationTap` for the SDK's notifications — see [API Reference → Events](08-api-reference.md#events). Subscribe once, at your app root or in a custom hook, rather than in every screen that calls `Rolla.show()`.
+The four above are the presentation and token events — the minimum for a production integration. Fourteen more observational events push SDK happenings to your app (activity lifecycle, sync results, band pairing and live link state, primary source, goals, profile, data source connects and historical import progress), plus `onNotificationTap` for the SDK's notifications — see [API Reference → Events](08-api-reference.md#events). Subscribe once, at your app root or in a custom hook, rather than in every screen that calls `Rolla.show()`.
 
 `onClose` is also delivered as the `show()` promise resolution. Subscribing to it is useful when several components need to react to the same close — the promise can only be awaited once.
 
