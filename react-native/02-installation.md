@@ -61,6 +61,12 @@ target 'YourApp' do
         # resource-copy scripts for vendored xcframeworks need it off.
         c.build_settings['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO'
 
+        # Xcode 27's clang rejects fmt 11.0.2 (React Native 0.80.3) under C++20.
+        # Unrelated to Rolla; goes away with a React Native upgrade.
+        if target.name == 'fmt'
+          c.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++17'
+        end
+
         # Xcode 27 builds nothing below iOS 15.0. react_native_post_install
         # raises the pods but not their resource bundles, and the privacy
         # bundles of ZIPFoundation and NordicDFU declare iOS 12.0.

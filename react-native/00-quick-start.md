@@ -182,7 +182,7 @@ export function RollaScreen({ session }: { session: Session }) {
 - **Permissions:** Set up the `Info.plist` keys, entitlements, Mapbox token and manifest entries — [Permissions & Entitlements](03-permissions.md)
 - **Configuration:** Customize branding, force a UI language, and control module and data-source visibility — [Configuration](05-configuration.md)
 - **Token details:** Full token lifecycle and edge cases — [Token Management](06-token-management.md)
-- **Beyond the modal:** Headless calls, `openScreen`, notification taps and the 12 host events — [API Reference](08-api-reference.md)
+- **Beyond the modal:** Headless calls, `openScreen`, notification taps and the 14 host events — [API Reference](08-api-reference.md)
 
 ---
 
