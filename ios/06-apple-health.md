@@ -11,7 +11,7 @@ Make sure you have completed:
 1. **Info.plist entries** — `NSHealthShareUsageDescription` (see [Permissions & Entitlements](03-permissions-and-entitlements.md))
 2. **HealthKit capability** — Added via Xcode Signing & Capabilities (see [Permissions & Entitlements](03-permissions-and-entitlements.md))
 
-No additional code is required. When the user opens the SDK and navigates to the integrations section, the SDK will prompt the user for Apple Health permissions automatically.
+No additional code is required. When the user opens the SDK and navigates to the integrations section, the SDK will prompt the user for Apple Health permissions automatically. If your app builds its own connect screen, `connectDataSource(.appleHealth)` shows the same prompt — see [API Reference → Data Sources](10-api-reference.md#data-sources).
 
 ## Supported Health Data Types
 
