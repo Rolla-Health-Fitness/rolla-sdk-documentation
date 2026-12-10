@@ -46,7 +46,7 @@ const close = await Rolla.show(configuration);
 | `getPairedBandInfo(config)` | Headless paired-band query, zero Bluetooth — see [Headless Methods](#getpairedbandinfo) |
 | `getDataSources(config)`, `connectDataSource(config, source, options?)`, `disconnectDataSource(config, source)`, `setPrimaryDataSource(config, source)`, `startHistoricalImport(config, source)`, `skipHistoricalImport(config, source)` | Connect data sources and run the historical import from your own screens — see [Data Sources](#data-sources) |
 | `destroyEngine()` | Fully tear down the Flutter engine and free its memory — see [Engine Lifecycle](07-engine-lifecycle.md) |
-| `getNativeSdkVersion()` | The native SDK version this package links (`'0.2.1'` for package `0.2.1`) — see [Prerequisites → Versioning](01-prerequisites.md#versioning) |
+| `getNativeSdkVersion()` | The native SDK version this package links (`'0.2.2'` for package `0.2.2`) — see [Prerequisites → Versioning](01-prerequisites.md#versioning) |
 
 ### Events
 

@@ -1,6 +1,6 @@
 # API Reference
 
-The public Dart surface of `rolla_sdk` 0.2.1. Everything below is exported from the package root:
+The public Dart surface of `rolla_sdk` 0.2.2. Everything below is exported from the package root:
 
 ```dart
 import 'package:rolla_sdk/rolla_sdk.dart';
@@ -553,7 +553,7 @@ class RollaBandInfo {
 
 ## Not Available in Flutter
 
-The native wrappers expose a few things the Dart package does not. These remain native-only in 0.2.1:
+The native wrappers expose a few things the Dart package does not. These remain native-only in 0.2.2:
 
 - **Host event callbacks** (`rollaDidCompleteActivity`, `onBandPaired`, `onUiSyncCompleted`, …): there is no event-listener API. In Flutter you observe the SDK lifecycle through the callbacks you pass to `initializeWithToken` (`onLogout`, `onSessionExpired`, `onRequestDismiss`, `onTokenExpired`) and the typed results of the headless calls; a historical import reports its steps on [`RollaSDK.historicalImportProgress`](#data-sources), and a data-source connect its result on [`RollaSDK.dataSourceConnectFinished`](#data-sources).
 - **The token-rotation callback** (`rollaDidRefreshToken` / `onTokenRefreshed`): the SDK keeps the rotated pair in its own storage and ignores an older pair passed to `initializeWithToken` or `updateToken` later, so the pair your app holds never overwrites a newer one — see [Token Management](06-token-management.md#your-apps-responsibilities).
