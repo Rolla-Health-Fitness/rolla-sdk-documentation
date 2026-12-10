@@ -24,7 +24,7 @@ Documentation for embedding the Rolla SDK into partner iOS, Android, Flutter and
 | 7 | [Token Management](ios/07-token-management.md) | Auth lifecycle, refresh, session clear |
 | 8 | [Engine Lifecycle](ios/08-engine-lifecycle.md) | Flutter engine, memory management |
 | 9 | [Live Activities](ios/09-live-activities.md) | Lock Screen & Dynamic Island (iOS 16.1+) |
-| 10 | [API Reference](ios/10-api-reference.md) | Rolla class, delegate, errors, close reasons |
+| 10 | [API Reference](ios/10-api-reference.md) | Rolla class, delegate, detail pages, data sources, errors, close reasons |
 | 11 | [Troubleshooting](ios/11-troubleshooting.md) | Common issues & support |
 
 ---
@@ -43,7 +43,7 @@ Documentation for embedding the Rolla SDK into partner iOS, Android, Flutter and
 | 5 | [Configuration](android/05-configuration.md) | Branding, language, modules, data sources |
 | 6 | [Token Management](android/06-token-management.md) | Auth lifecycle, refresh, session clear |
 | 7 | [Engine Lifecycle](android/07-engine-lifecycle.md) | Flutter engine, dismiss, memory |
-| 8 | [API Reference](android/08-api-reference.md) | Rolla class, listener, errors, close reasons |
+| 8 | [API Reference](android/08-api-reference.md) | Rolla class, listener, detail pages, data sources, errors, close reasons |
 | 9 | [Troubleshooting](android/09-troubleshooting.md) | Common issues & support |
 
 ---
@@ -63,7 +63,7 @@ The official Dart package [`rolla_sdk`](https://pub.dev/packages/rolla_sdk) embe
 | 4 | [Code Integration](flutter/04-code-integration.md) | `RollaSDK.initializeWithToken(...)`, placing `RollaSdkHome`, host dismissal, logout |
 | 5 | [Configuration](flutter/05-configuration.md) | Branding, language, modules, data sources, UI chrome |
 | 6 | [Token Management](flutter/06-token-management.md) | Auth lifecycle, `onTokenExpired`, `onSessionExpired`, refresh, logout |
-| 7 | [API Reference](flutter/07-api-reference.md) | `RollaSDK`, `RollaSdkHome`, host-driven navigation, headless calls, types |
+| 7 | [API Reference](flutter/07-api-reference.md) | `RollaSDK`, `RollaSdkHome`, host-driven navigation, detail pages, headless calls, data sources, types |
 | 8 | [Troubleshooting](flutter/08-troubleshooting.md) | Flutter-specific issues & support |
 
 > **Versions:** `rolla_sdk@0.2.1` contains SDK `0.2.1`; from 0.1.15 on, the package version equals the SDK version (a `+N` suffix, as in `0.1.15+1`, marks a page-only republish of the same code). Pin it exactly. See [Flutter Prerequisites → Versioning](flutter/01-prerequisites.md#versioning).
@@ -137,7 +137,7 @@ Feature support across the four integration paths. The Flutter package embeds th
 | Historical&nbsp;Data&nbsp;Import | Yes | Yes | Yes | Yes | One-time backfill offered when a data source is connected; restartable from Data Sources |
 | Host-Built&nbsp;Data&nbsp;Source&nbsp;Screens | Yes | Yes | Yes | Yes | Connect Garmin, Oura, Apple Health and Health Connect and run the historical import from your own screens, with typed errors and import progress; `showDataSourceScreens: false` hides the SDK's own. See the [iOS](ios/10-api-reference.md#data-sources) / [Android](android/08-api-reference.md#data-sources) / [Flutter](flutter/07-api-reference.md#data-sources) / [React Native](react-native/08-api-reference.md#data-sources) API references |
 | Headless&nbsp;Methods | Yes | Yes | Yes | Yes | `warmUpEngine`, `syncHealthData`, `getBandBatteryLevel`, `getPairedBandInfo` — no SDK UI needed; in Flutter, `initializeWithToken` takes the place of `warmUpEngine` |
-| Host&nbsp;Event&nbsp;Callbacks | Yes | Yes | **No** | Yes | 14 observational delegate/listener callbacks (events in React Native): activity lifecycle, band pairing & connection, sync results, goals, profile, data source connects and historical import progress; not in Flutter — see [Not Available in Flutter](flutter/07-api-reference.md#not-available-in-flutter) |
+| Host&nbsp;Event&nbsp;Callbacks | Yes | Yes | **No** | Yes | 14 observational delegate/listener callbacks (events in React Native): activity lifecycle, band pairing & connection, sync results, goals, profile, data source connects and historical import progress; not in Flutter, except those last two, which are the `dataSourceConnectFinished` and `historicalImportProgress` streams — see [Data Sources](flutter/07-api-reference.md#data-sources) and [Not Available in Flutter](flutter/07-api-reference.md#not-available-in-flutter) |
 | Apple&nbsp;Health&nbsp;(HealthKit) | Yes | **No** | Yes&nbsp;(iOS) | Yes&nbsp;(iOS) | 14 data types, read-only |
 | Health&nbsp;Connect | No | Yes | Yes&nbsp;(Android) | Yes&nbsp;(Android) | Host app declares the manifest entries |
 | Live&nbsp;Activities&nbsp;(Lock&nbsp;Screen&nbsp;/&nbsp;Dynamic&nbsp;Island) | Yes | **No** | Yes&nbsp;(iOS) | Yes&nbsp;(iOS) | Requires iOS 16.1+ and a widget extension in your iOS project |
