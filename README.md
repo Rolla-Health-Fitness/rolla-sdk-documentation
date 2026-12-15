@@ -2,9 +2,9 @@
 
 Documentation for embedding the Rolla SDK into partner iOS, Android, Flutter and React Native apps.
 
-**Latest SDK Version:** 0.2.2
-**Latest Flutter package:** [`rolla_sdk@0.2.2`](flutter/README.md)
-**Latest React Native wrapper:** [`@rolla-health/react-native-sdk@0.2.2`](react-native/README.md)
+**Latest SDK Version:** 0.2.3
+**Latest Flutter package:** [`rolla_sdk@0.2.3`](flutter/README.md)
+**Latest React Native wrapper:** [`@rolla-health/react-native-sdk@0.2.3`](react-native/README.md)
 
 ---
 
@@ -20,7 +20,7 @@ Documentation for embedding the Rolla SDK into partner iOS, Android, Flutter and
 | 3 | [Permissions & Entitlements](ios/03-permissions-and-entitlements.md) | Info.plist, Bluetooth, Location, Camera, Mapbox, HealthKit |
 | 4 | [Code Integration](ios/04-code-integration.md) | Import, configure, present, delegate |
 | 5 | [Configuration](ios/05-configuration.md) | Branding, language, modules, data sources |
-| 6 | [Apple Health](ios/06-apple-health.md) | HealthKit integration, 14 data types |
+| 6 | [Apple Health](ios/06-apple-health.md) | HealthKit integration, 15 data types |
 | 7 | [Token Management](ios/07-token-management.md) | Auth lifecycle, refresh, session clear |
 | 8 | [Engine Lifecycle](ios/08-engine-lifecycle.md) | Flutter engine, memory management |
 | 9 | [Live Activities](ios/09-live-activities.md) | Lock Screen & Dynamic Island (iOS 16.1+) |
@@ -66,7 +66,7 @@ The official Dart package [`rolla_sdk`](https://pub.dev/packages/rolla_sdk) embe
 | 7 | [API Reference](flutter/07-api-reference.md) | `RollaSDK`, `RollaSdkHome`, host-driven navigation, detail pages, headless calls, data sources, types |
 | 8 | [Troubleshooting](flutter/08-troubleshooting.md) | Flutter-specific issues & support |
 
-> **Versions:** `rolla_sdk@0.2.2` contains SDK `0.2.2`; from 0.1.15 on, the package version equals the SDK version (a `+N` suffix, as in `0.1.15+1`, marks a page-only republish of the same code). Pin it exactly. See [Flutter Prerequisites → Versioning](flutter/01-prerequisites.md#versioning).
+> **Versions:** `rolla_sdk@0.2.3` contains SDK `0.2.3`; from 0.1.15 on, the package version equals the SDK version (a `+N` suffix, as in `0.1.15+1`, marks a page-only republish of the same code). Pin it exactly. See [Flutter Prerequisites → Versioning](flutter/01-prerequisites.md#versioning).
 
 ---
 
@@ -89,7 +89,7 @@ The official wrapper [`@rolla-health/react-native-sdk`](https://www.npmjs.com/pa
 | 8 | [API Reference](react-native/08-api-reference.md) | `Rolla` methods, host-driven navigation, notification taps, detail pages, 19 events, headless methods, data sources, errors |
 | 9 | [Troubleshooting](react-native/09-troubleshooting.md) | React Native-specific issues & support |
 
-> **Versions:** `@rolla-health/react-native-sdk@0.2.2` links native SDK `0.2.2`; from `0.2.0` on the package version equals the native version (the one exception, `0.1.16`, linked native `0.1.15`). See [React Native Prerequisites → Versioning](react-native/01-prerequisites.md#versioning).
+> **Versions:** `@rolla-health/react-native-sdk@0.2.3` links native SDK `0.2.3`; from `0.2.0` on the package version equals the native version (the one exception, `0.1.16`, linked native `0.1.15`). See [React Native Prerequisites → Versioning](react-native/01-prerequisites.md#versioning).
 
 ---
 
@@ -138,7 +138,7 @@ Feature support across the four integration paths. The Flutter package embeds th
 | Host-Built&nbsp;Data&nbsp;Source&nbsp;Screens | Yes | Yes | Yes | Yes | Connect Garmin, Oura, Apple Health and Health Connect and run the historical import from your own screens, with typed errors and import progress; `showDataSourceScreens: false` hides the SDK's own. The Rolla device is not supported in these screens: pairing it stays in the SDK UI. See the [iOS](ios/10-api-reference.md#data-sources) / [Android](android/08-api-reference.md#data-sources) / [Flutter](flutter/07-api-reference.md#data-sources) / [React Native](react-native/08-api-reference.md#data-sources) API references |
 | Headless&nbsp;Methods | Yes | Yes | Yes | Yes | `warmUpEngine`, `syncHealthData`, `getBandBatteryLevel`, `getPairedBandInfo` — no SDK UI needed; in Flutter, `initializeWithToken` takes the place of `warmUpEngine` |
 | Host&nbsp;Event&nbsp;Callbacks | Yes | Yes | **No** | Yes | 14 observational delegate/listener callbacks (events in React Native): activity lifecycle, band pairing & connection, sync results, goals, profile, data source connects and historical import progress; not in Flutter, except those last two, which are the `dataSourceConnectFinished` and `historicalImportProgress` streams — see [Data Sources](flutter/07-api-reference.md#data-sources) and [Not Available in Flutter](flutter/07-api-reference.md#not-available-in-flutter) |
-| Apple&nbsp;Health&nbsp;(HealthKit) | Yes | **No** | Yes&nbsp;(iOS) | Yes&nbsp;(iOS) | 14 data types, read-only |
+| Apple&nbsp;Health&nbsp;(HealthKit) | Yes | **No** | Yes&nbsp;(iOS) | Yes&nbsp;(iOS) | 15 data types, read-only |
 | Health&nbsp;Connect | No | Yes | Yes&nbsp;(Android) | Yes&nbsp;(Android) | Host app declares the manifest entries |
 | Live&nbsp;Activities&nbsp;(Lock&nbsp;Screen&nbsp;/&nbsp;Dynamic&nbsp;Island) | Yes | **No** | Yes&nbsp;(iOS) | Yes&nbsp;(iOS) | Requires iOS 16.1+ and a widget extension in your iOS project |
 | Bluetooth&nbsp;Band&nbsp;Sync | Yes | Yes | Yes | Yes | Background mode on iOS; foreground service on Android |

@@ -1,6 +1,6 @@
 # API Reference
 
-The public Dart surface of `rolla_sdk` 0.2.2. Everything below is exported from the package root:
+The public Dart surface of `rolla_sdk` 0.2.3. Everything below is exported from the package root:
 
 ```dart
 import 'package:rolla_sdk/rolla_sdk.dart';
@@ -730,9 +730,13 @@ class RollaSyncedHealthData {
   final RollaSyncedStreamSummary? weight;
   final RollaSyncedStreamSummary? bloodPressure;
   final RollaSyncedStreamSummary? workouts;
-  final RollaSyncedSamples? samples;    // only with includeSamples: true
+  final RollaSyncedSamples? samples;    // only with includeSamples: true; see Sleep samples below
 }
 ```
+
+#### Sleep samples
+
+With `includeSamples: true`, `syncedData.samples.sleep` holds one `RollaSyncedSleepSample` per sleep block: `startTime` and `endTime` are epoch milliseconds, and `stage` is one of `awake`, `light`, `deep`, `rem` or `sleeping`. `sleeping`, new in 0.2.3, is sleep the source recorded without stages. `stage` is a `String`, so treat a value you do not know like `sleeping`.
 
 ### `BandBatteryResult` / `PairedBandResult` / `RollaBandInfo`
 
@@ -782,7 +786,7 @@ class RollaBandInfo {
 
 ## Not Available in Flutter
 
-The native wrappers expose a few things the Dart package does not. These remain native-only in 0.2.2:
+The native wrappers expose a few things the Dart package does not. These remain native-only in 0.2.3:
 
 - **Host event callbacks** (`rollaDidCompleteActivity`, `onBandPaired`, `onUiSyncCompleted`, …): there is no event-listener API. In Flutter you observe the SDK lifecycle through the callbacks you pass to `initializeWithToken` (`onLogout`, `onSessionExpired`, `onRequestDismiss`, `onTokenExpired`) and the typed results of the headless calls; a historical import reports its steps on [`RollaSDK.historicalImportProgress`](#data-sources), and a data-source connect its result on [`RollaSDK.dataSourceConnectFinished`](#data-sources).
 - **The primary-source-changed event** (`rollaDidChangePrimarySource` / `onPrimarySourceChanged`): there is no stream for it. Read `primarySource` from [`RollaSDK.getDataSources`](#data-sources) instead (see [Keeping your screen current](#keeping-your-screen-current)).
