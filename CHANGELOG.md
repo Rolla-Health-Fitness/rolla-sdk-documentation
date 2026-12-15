@@ -10,6 +10,28 @@
 
 ---
 
+## 0.2.3
+
+### All platforms
+
+- **[feature] Resting heart rate from the health app for nights without overnight heart rate.** When Health Connect or Apple Health has no overnight heart rate for a night (Whoop writes heart rate only during workouts), the SDK uploads the resting heart rate the health app reports, so Resting HR and Readiness show a value. A resting heart rate worked out from overnight heart rate always wins over it. On iOS, users already connected to Apple Health see the Health permission sheet once more, for resting heart rate. See [iOS Apple Health](ios/06-apple-health.md#supported-health-data-types).
+
+- **[fix] Sleep without stage data shows as Sleeping and Awake, not as all Light.** Sources that write no stages (Whoop through Health Connect, "asleep unspecified" in Apple Health) are now stored as a generic Sleeping phase, and the Sleep 1D chart and statistics show only Sleeping and Awake for such a night. A night with stages looks as before. Synced sleep samples (`RollaSyncedSleepSample.stage`) can now carry `sleeping`; a host that switches on the stage should handle it. Branding gains an optional `sleepStages.sleeping` color, which falls back to the light color. See [Flutter Configuration](flutter/05-configuration.md).
+
+- **[improvement] General bugfixes and stability improvements.**
+
+### Android
+
+- **[feature] Health Connect resting heart rate is an optional read.** Declare `android.permission.health.READ_RESTING_HEART_RATE` in your app manifest, and in your Play Console health data declaration, to have it. It is asked for in the same Health Connect dialog as the rest; a user who declines it, or who connected before it was asked for, stays connected without it. See [Android](android/03-permissions.md#health-connect-android) / [Flutter](flutter/03-permissions.md) / [React Native](react-native/03-permissions.md) Permissions.
+
+- **[fix] Health Connect steps are no longer undercounted for sources that write long step records.** Whoop writes one record a day; its steps came in 12-16% short. Each day now carries all of the source's steps, still placed minute by minute.
+
+- **[fix] A workout two apps write to Health Connect is imported once.** Some trackers (Whoop among them) copy a workout another app recorded and add their own heart rate, so Health Connect holds two copies with the same start and end. The two now become one activity with both apps' heart rate, speed and route. A workout imported twice before becomes one when it is read again, for example by a history import.
+
+- **[fix] A stationary bike ride from Health Connect is imported as indoor cycling, not Other.** The same goes for soccer, ice and roller hockey, stretching and paddling. Workouts imported before keep their type until they are read again, for example by a history import.
+
+---
+
 ## 0.2.2
 
 ### All platforms

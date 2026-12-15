@@ -117,7 +117,7 @@ Pass it as `style: partnerStyle` in your `Branding`.
 | `metricIcon` | `ThemedColor?` | Metric icons |
 | `metrics` | `BrandingMetricColors` | One color per metric: `sleep`, `heartRate`, `restingHeartRate`, `hrv`, `steps`, `activePoints`, `activeCalories`, `moveHours`, `weight`, `bloodPressure` |
 | `scores` | `BrandingScoreColors` | `readiness`, `activity`, `health`, and the score bars `barHigh`, `barModerate`, `barLow` |
-| `sleepStages` | `BrandingSleepStageColors` | `awake`, `light`, `deep`, `rem`, `inBed` |
+| `sleepStages` | `BrandingSleepStageColors` | `awake`, `light`, `deep`, `rem`, `inBed`, `sleeping` (sleep recorded without stages; falls back to the `light` color) |
 
 A `ThemedColor` takes the light value and an optional dark one; without a dark value the light one is used in both themes. If you keep your branding as JSON, the same options form a `style` object with `#RRGGBB` or `#AARRGGBB` strings, read with `BrandingStyle.fromJson`:
 
