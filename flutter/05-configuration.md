@@ -304,7 +304,7 @@ A hidden source's connect option is suppressed everywhere the user picks a sourc
 
 ## Data Source Screens
 
-On by default. The SDK UI offers its own Connections page, asks a user with no data source to pick one, and offers the historical import after a connect. Pass `showDataSourceScreens: false` if your app connects sources and offers the import from its own screens through the [data-source calls](07-api-reference.md#data-sources); the SDK then shows none of those screens. Pairing a Rolla device is not affected: when the device is offered, the Connections row opens its pairing page.
+On by default. The SDK UI offers its own Connections page, asks a user with no data source to pick one, and offers the historical import after a connect. Pass `showDataSourceScreens: false` if your app connects sources and offers the import from its own screens through the [data-source calls](07-api-reference.md#data-sources); the SDK then shows none of those screens. The Rolla device is not supported in a custom data sources UI. With `showDataSourceScreens: false`, a user pairs a device from the SDK UI's More page, under Connections, which is not shown when the bottom navigation is hidden ([`hideBottomNavigation: true`](#bottom-navigation)); with both options set, the device cannot be paired, so keep one of them off if your users pair a Rolla device. The Connections row is left out too when `RollaDataSource.band` is in `disabledDataSources`.
 
 ```dart
 await RollaSDK.initializeWithToken(
