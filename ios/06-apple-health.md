@@ -35,7 +35,7 @@ The SDK reads the following 15 HealthKit data types:
 | Weight (maps to HealthKit Body Mass) | Yes | No |
 | Blood Pressure (systolic + diastolic) | Yes | No |
 
-> **Note:** Resting Heart Rate is worked out from overnight heart rate whenever there is any. The value Apple Health reports is used only for nights without overnight heart rate. Reading it is new in 0.2.3: a user whose primary data source is Apple Health and who connected it on an earlier version sees the Health permission sheet once more, for resting heart rate, on the next sync from the SDK's Home screen or when your app calls `connectDataSource(.appleHealth)`, and stays connected whatever they answer.
+> **Note:** Resting Heart Rate is worked out from overnight heart rate whenever there is any. The value Apple Health reports is used only for nights without overnight heart rate. Reading it is new in 0.2.3: a user whose primary data source is Apple Health and who connected it on an earlier version sees the Health permission sheet once more, for resting heart rate, on the next sync from the SDK's Home screen or when your app calls `connectDataSource(.appleHealth)`, and stays connected whatever they answer. A headless [`syncHealthData`](10-api-reference.md#synchealthdata) keeps running for such a user before the sheet has been shown; resting heart rate is simply not read until then.
 
 ## Apple Health Availability
 
