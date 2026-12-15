@@ -173,7 +173,7 @@ let configuration = RollaConfiguration(
 
 ## Data Source Screens
 
-On by default. The SDK UI offers its own Connections page, asks a user with no data source to pick one, and offers the historical import after a connect. Pass `showDataSourceScreens: false` if your app connects sources and offers the import from its own screens through the [data-source methods](10-api-reference.md#data-sources); the SDK then shows none of those screens. Pairing a Rolla device is not affected: when the device is offered, the Connections row opens its pairing page.
+On by default. The SDK UI offers its own Connections page, asks a user with no data source to pick one, and offers the historical import after a connect. Pass `showDataSourceScreens: false` if your app connects sources and offers the import from its own screens through the [data-source methods](10-api-reference.md#data-sources); the SDK then shows none of those screens. The Rolla device is not supported in a custom data sources UI. Elsewhere a user pairs a device from the SDK UI's More page, under Connections, but the More page is part of the bottom navigation, which the SDK UI never shows for native hosts. So on iOS, with `showDataSourceScreens: false` a user cannot pair a Rolla device. A device that has connected on this phone keeps its status page and unpairing behind the device button on Home while it is the primary source. Keep `showDataSourceScreens` on if your users pair a Rolla device.
 
 ```swift
 let configuration = RollaConfiguration(
@@ -199,7 +199,7 @@ The section is the bottom-most element of the Home scroll. It is particularly us
 
 ## Data Source Configuration
 
-By default the SDK offers every data source the user can connect (Rolla Band, Garmin, Oura, Apple Health, Health Connect). To hide specific sources, pass their `RollaDataSource` values in the `disabledDataSources` set (or omit the parameter / pass `[]` to offer everything):
+By default the SDK offers every data source the user can connect on iOS (Rolla Band, Garmin, Oura, Apple Health). To hide specific sources, pass their `RollaDataSource` values in the `disabledDataSources` set (or omit the parameter / pass `[]` to offer everything):
 
 ```swift
 let configuration = RollaConfiguration(

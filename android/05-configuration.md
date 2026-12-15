@@ -182,7 +182,7 @@ val configuration = RollaConfiguration(
 
 ## Data Source Screens
 
-On by default. The SDK UI offers its own Connections page, asks a user with no data source to pick one, and offers the historical import after a connect. Pass `showDataSourceScreens = false` if your app connects sources and offers the import from its own screens through the [data-source methods](08-api-reference.md#data-sources); the SDK then shows none of those screens. Pairing a Rolla device is not affected: when the device is offered, the Connections row opens its pairing page.
+On by default. The SDK UI offers its own Connections page, asks a user with no data source to pick one, and offers the historical import after a connect. Pass `showDataSourceScreens = false` if your app connects sources and offers the import from its own screens through the [data-source methods](08-api-reference.md#data-sources); the SDK then shows none of those screens. The Rolla device is not supported in a custom data sources UI. With `showDataSourceScreens = false`, a user pairs a device from the SDK UI's More page, under Connections, which is not shown when the bottom navigation is hidden. The SDK always hides its bottom navigation for native hosts, so on Android a user cannot pair a Rolla device while this option is off; a device that has connected on this phone keeps its status page and unpairing behind the device button on Home while it is the primary source. Keep `showDataSourceScreens` on if your users pair a Rolla device.
 
 ```kotlin
 val configuration = RollaConfiguration(
@@ -208,7 +208,7 @@ The section is the bottom-most element of the Home scroll. It is particularly us
 
 ## Data Source Configuration
 
-By default the SDK offers every data source the user can connect (Rolla Band, Garmin, Oura, Apple Health, Health Connect). To hide specific sources, pass their `RollaDataSource` values in the `disabledDataSources` set (or omit the parameter / pass `emptySet()` to offer everything):
+By default the SDK offers every data source the user can connect on Android (Rolla Band, Garmin, Oura, Health Connect; Apple Health is iOS only). To hide specific sources, pass their `RollaDataSource` values in the `disabledDataSources` set (or omit the parameter / pass `emptySet()` to offer everything):
 
 ```kotlin
 import com.rolla.sdk.wrapper.config.RollaDataSource

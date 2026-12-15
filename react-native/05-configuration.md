@@ -224,7 +224,7 @@ A hidden source's connect option is suppressed everywhere the user picks a sourc
 
 ## Data Source Screens
 
-On by default. The SDK UI offers its own Connections page, asks a user with no data source to pick one, and offers the historical import after a connect. Pass `showDataSourceScreens: false` if your app connects sources and offers the import from its own screens through the [data-source methods](08-api-reference.md#data-sources); the SDK then shows none of those screens. Pairing a Rolla device is not affected: when the device is offered, the Connections row opens its pairing page.
+On by default. The SDK UI offers its own Connections page, asks a user with no data source to pick one, and offers the historical import after a connect. Pass `showDataSourceScreens: false` if your app connects sources and offers the import from its own screens through the [data-source methods](08-api-reference.md#data-sources); the SDK then shows none of those screens. The Rolla device is not supported in a custom data sources UI. With `showDataSourceScreens: false`, the SDK UI pairs a device only from its More page, under Connections, and the More page belongs to the bottom navigation, which the SDK never shows in a React Native app. So with this option off, a user cannot pair a Rolla device; a device that has connected on this phone keeps its status page and unpairing behind the device button on Home while it is the primary source. Keep `showDataSourceScreens` on if your users pair a Rolla device.
 
 ```ts
 const configuration: RollaConfiguration = {
