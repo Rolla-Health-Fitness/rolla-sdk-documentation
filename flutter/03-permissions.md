@@ -98,7 +98,7 @@ One capability lives in `ios/Runner/Runner.entitlements`, not in `Info.plist` �
 
 - **HealthKit** — required for Apple Health. Add the capability in Xcode (Runner target → Signing & Capabilities → + Capability → HealthKit); it writes `com.apple.developer.healthkit` and the empty `com.apple.developer.healthkit.access` array. The App ID must have HealthKit enabled on your Apple Developer account.
 
-Bluetooth needs no entitlement: the `bluetooth-central` entry in `UIBackgroundModes` above is what keeps the band connected in the background. Exact keys and steps: [iOS Permissions & Entitlements → Configure Entitlements](../ios/03-permissions-and-entitlements.md#configure-entitlements). Apple Health needs no code on your side — the SDK reads the 14 HealthKit types listed in [iOS Apple Health Integration](../ios/06-apple-health.md) and prompts the user from its own UI.
+Bluetooth needs no entitlement: the `bluetooth-central` entry in `UIBackgroundModes` above is what keeps the band connected in the background. Exact keys and steps: [iOS Permissions & Entitlements → Configure Entitlements](../ios/03-permissions-and-entitlements.md#configure-entitlements). Apple Health needs no code on your side — the SDK reads the 15 HealthKit types listed in [iOS Apple Health Integration](../ios/06-apple-health.md) and prompts the user from its own UI.
 
 ### Notification Delegate
 

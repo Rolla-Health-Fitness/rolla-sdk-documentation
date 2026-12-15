@@ -730,9 +730,13 @@ class RollaSyncedHealthData {
   final RollaSyncedStreamSummary? weight;
   final RollaSyncedStreamSummary? bloodPressure;
   final RollaSyncedStreamSummary? workouts;
-  final RollaSyncedSamples? samples;    // only with includeSamples: true
+  final RollaSyncedSamples? samples;    // only with includeSamples: true; see Sleep samples below
 }
 ```
+
+#### Sleep samples
+
+With `includeSamples: true`, `syncedData.samples.sleep` holds one `RollaSyncedSleepSample` per sleep block: `startTime` and `endTime` are epoch milliseconds, and `stage` is one of `awake`, `light`, `deep`, `rem` or `sleeping`. `sleeping`, new in 0.2.3, is sleep the source recorded without stages. `stage` is a `String`, so treat a value you do not know like `sleeping`.
 
 ### `BandBatteryResult` / `PairedBandResult` / `RollaBandInfo`
 

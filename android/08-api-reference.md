@@ -348,6 +348,10 @@ rolla.syncHealthData(context) { result ->
 }
 ```
 
+#### Sleep samples
+
+With `includeSamples = true`, `syncedData.samples.sleep` holds one `RollaSyncedSleepSample` per sleep block: `startTime` and `endTime` are epoch milliseconds, and `stage` is one of `awake`, `light`, `deep`, `rem` or `sleeping`. `sleeping`, new in 0.2.3, is sleep the source recorded without stages. `stage` is a `String`, so treat a value you do not know like `sleeping`.
+
 ### getBandBatteryLevel
 
 ```kotlin

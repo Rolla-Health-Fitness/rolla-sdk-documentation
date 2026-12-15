@@ -126,7 +126,7 @@ This section is the partner-facing justification for every permission the SDK re
 
 | Permission | Required / Optional | Rationale |
 |------------|---------------------|-----------|
-| `NSHealthShareUsageDescription` | Optional, strongly recommended | The SDK reads the user's HealthKit data — heart rate, steps, distance, calories, sleep, workouts — via `HKHealthStore.requestAuthorization(toShare: [], read: readTypes)` so the Rolla feed reflects every workout the user does, including ones recorded by Apple Watch, Strava, Nike Run Club, etc. Without it, the user only sees workouts recorded inside Rolla. |
+| `NSHealthShareUsageDescription` | Optional, strongly recommended | The SDK reads the user's HealthKit data — heart rate, resting heart rate, HRV, steps, distance, calories, sleep, workouts, weight, blood pressure — via `HKHealthStore.requestAuthorization(toShare: [], read: readTypes)` so the Rolla feed reflects every workout the user does, including ones recorded by Apple Watch, Strava, Nike Run Club, etc. Without it, the user only sees workouts recorded inside Rolla. |
 | HealthKit Entitlement | Required if Apple Health is enabled (build-time) | App Store capability that authorizes the HealthKit APIs the SDK uses to read Apple Health data. Configured in `.entitlements`, not `Info.plist`. |
 
 > **Note on `NSHealthUpdateUsageDescription`:** The SDK passes an empty `toShare` array — it does **not** write back to HealthKit. Rolla's own app declares the write key out of caution, but a partner integration whose product does not write to HealthKit can omit it. If you call any HealthKit write API in your own host code, declare it.

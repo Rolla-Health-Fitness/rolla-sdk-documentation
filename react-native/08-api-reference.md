@@ -837,9 +837,13 @@ interface RollaSyncedHealthData {
   weight?: RollaSyncedStreamSummary;
   bloodPressure?: RollaSyncedStreamSummary;
   workouts?: RollaSyncedStreamSummary;
-  samples?: RollaSyncedSamples;  // only with includeSamples; timestamps are epoch milliseconds
+  samples?: RollaSyncedSamples;  // only with includeSamples; timestamps are epoch milliseconds; see Sleep samples below
 }
 ```
+
+#### Sleep samples
+
+With `{ includeSamples: true }`, each entry of `syncedData.samples.sleep` is a sleep block `{ startTime, endTime, stage }`: `startTime` and `endTime` are epoch milliseconds, and `stage` is one of `'awake'`, `'light'`, `'deep'`, `'rem'` or `'sleeping'`. `'sleeping'`, new in 0.2.3, is sleep the source recorded without stages. `stage` is typed as `string`, so treat a value you do not know like `'sleeping'`.
 
 ### Activity payloads
 
