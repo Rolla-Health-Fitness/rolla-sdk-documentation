@@ -211,6 +211,7 @@ await RollaSDK.initializeWithToken(
 | `nutrition` | The Nutrition module (the Nutrition tab, the Meal quick action, the Home entry card's Nutrition row, and `RollaScreen.nutrition`, which then resolves as `screenDisabled`) |
 | `groupActivities` | Group sessions (creating or joining a group from the activity setup, following the participants live, and Live Sharing) |
 | `referrals` | The Referral page (the user's invite code and how many people joined with it), and its row on the More page |
+| `activityTracking` | Live workout recording, and with it heart rate monitors and group sessions. Workout history, manual entries and workouts imported from a data source stay. See [Running without Bluetooth and location](#running-without-bluetooth-and-location) |
 
 Leaderboards let users compare their Health Score or Active Points against other users in your tenant over weekly and monthly periods, with join/leave controls per challenge type. Disable the module to hide competitive rankings everywhere in the SDK UI.
 
@@ -230,7 +231,55 @@ The Referral page shows the user's invite code with copy and share, and how many
 
 0.2.1 adds `referrals` to `RollaDisabledModule`, and 0.2.0 added `nutrition` and `groupActivities` to it and `nutrition` to `RollaScreen`, so an exhaustive `switch` over either enum needs the new cases, or a `default` branch.
 
+0.2.4 adds `activityTracking` to `RollaDisabledModule`, so an exhaustive `switch` over it needs the new case, or a `default` branch.
+
 Additional modules will become disable-able in future releases. If there is a module you need to hide that isn't listed yet, contact Rolla during onboarding and we will prioritize adding it to `RollaDisabledModule`.
+
+## Running Without Bluetooth and Location
+
+Available from 0.2.4. An app that offers neither the Rolla device nor workout recording (its users connect Garmin, Oura, Apple Health or Health Connect) switches both off:
+
+```dart
+await RollaSDK.initializeWithToken(
+  // ...
+  disabledModules: {RollaDisabledModule.activityTracking},
+  disabledDataSources: {RollaDataSource.band},
+);
+```
+
+With both set the SDK never asks for Bluetooth, location or motion access: there is no pairing and no workout recording, and the permission screens and Settings rows for them are gone. Workout history, manual entries and workouts imported from a data source stay. What the SDK still asks for is notifications, the camera for the nutrition photo scan, and Apple Health or Health Connect when the user connects one.
+
+With only one of the two set, Bluetooth stays in use, for the Rolla device or for a heart rate monitor during a workout.
+
+### Android
+
+The SDK's manifest still merges its Bluetooth, location, activity-recognition and foreground-service declarations into your app, and only your app's manifest can remove them. Add this to `android/app/src/main/AndroidManifest.xml` (with `xmlns:tools="http://schemas.android.com/tools"` on `<manifest>`); your Play Console listing then needs no location or foreground-service declaration for the SDK:
+
+```xml
+<uses-permission android:name="android.permission.BLUETOOTH" tools:node="remove" />
+<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" tools:node="remove" />
+<uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" tools:node="remove" />
+<uses-permission android:name="android.permission.BLUETOOTH_SCAN" tools:node="remove" />
+<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" tools:node="remove" />
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+<uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
+<uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" tools:node="remove" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" tools:node="remove" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" tools:node="remove" />
+
+<application>
+    <service android:name="com.rolla.sdk.location.LocationService" tools:node="remove" />
+    <service android:name="com.rolla.sdk.ble.BleForegroundService" tools:node="remove" />
+    <service android:name="com.rolla.sdk.dfu.DfuService" tools:node="remove" />
+</application>
+```
+
+Remove them only with both values set: with one of the two, the SDK still uses Bluetooth and needs every declaration.
+
+### iOS
+
+Leave `location` and `bluetooth-central` out of `UIBackgroundModes`. Keep the Bluetooth, location and motion purpose strings in `Info.plist`: the SDK's Bluetooth and location code is still part of your binary, and App Store Connect rejects an upload that links those frameworks without them. They are never shown to the user.
 
 ## Bottom Navigation
 

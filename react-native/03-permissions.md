@@ -102,6 +102,8 @@ Without it the SDK runs, but every map stays blank — see [Android Permissions 
 
 ### AndroidManifest.xml
 
+> **No Rolla device and no workout recording?** From 0.2.4 the SDK can run without Bluetooth and location, and your app can remove those declarations from its merged manifest. See [Running without Bluetooth and location](05-configuration.md#running-without-bluetooth-and-location).
+
 The native `com.rolla.sdk:android_release` AAR declares the Bluetooth, location, activity-recognition, foreground-service, notification and boot permissions it needs, and the manifest merger pulls them into your app. A few things are still yours to declare, because Google reviews the **merged** manifest under your app's identity:
 
 **Health Connect.** The SDK's bundled manifest declares only part of the Health Connect read set. Declare the full set, the permissions-rationale intent-filter on the activity that hosts the SDK (your `MainActivity`), the `ViewPermissionUsageActivity` alias for Android 14, and the `<queries>` block that lets the SDK detect the Health Connect app:

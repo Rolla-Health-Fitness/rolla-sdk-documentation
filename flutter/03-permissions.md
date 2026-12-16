@@ -158,6 +158,8 @@ Without it the SDK runs, but every map stays blank — see [Android Permissions 
 
 ### AndroidManifest.xml
 
+> **No Rolla device and no workout recording?** From 0.2.4 the SDK can run without Bluetooth and location, and your app can remove those declarations from its merged manifest. See [Running without Bluetooth and location](05-configuration.md#running-without-bluetooth-and-location).
+
 The package's own Android manifest declares the Bluetooth (including `BLUETOOTH_ADVERTISE`), location, activity-recognition, foreground-service, notification and boot permissions the SDK needs, and the manifest merger pulls them into your app — you do not declare those. A few things are still yours to declare, because Google reviews the **merged** manifest under your app's identity:
 
 **Internet.** Flutter's debug manifest adds `INTERNET` for hot reload; release builds need it declared explicitly.

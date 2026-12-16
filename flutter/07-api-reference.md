@@ -646,7 +646,7 @@ class TokenRefreshResult {
 
 ### `RollaDisabledModule`
 
-`weight`, `bloodPressure`, `leaderboards`, `insights`, `nutrition`, `groupActivities`, `referrals` (new in 0.2.1: an exhaustive `switch` needs the case, or a `default` branch). See [Configuration → Module configuration](05-configuration.md#module-configuration).
+`weight`, `bloodPressure`, `leaderboards`, `insights`, `nutrition`, `groupActivities`, `referrals`, `activityTracking` (new in 0.2.4: an exhaustive `switch` needs the case, or a `default` branch). See [Configuration → Module configuration](05-configuration.md#module-configuration).
 
 ### `RollaDataSource`
 

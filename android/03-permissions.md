@@ -195,6 +195,8 @@ The SDK's scheduled reminders — the inactivity reminder and the evening batter
 
 ## Permissions Rationale
 
+> **No Rolla device and no workout recording?** From 0.2.4 the SDK can run without Bluetooth and location, and your app can remove those declarations from its merged manifest. See [Running without Bluetooth and location](05-configuration.md#running-without-bluetooth-and-location).
+
 This section is the partner-facing justification for every permission the SDK requests on Android. The wording is intended to be lifted into a privacy policy or pasted into the **Play Console → App content → Data safety** form. Permissions are grouped by the user-visible capability they gate.
 
 ### Location

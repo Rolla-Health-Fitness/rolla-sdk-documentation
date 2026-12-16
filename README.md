@@ -116,7 +116,7 @@ Feature support across the four integration paths. The Flutter package embeds th
 |---------|:---:|:-------:|:-------:|:-----------------:|-------|
 | Core&nbsp;SDK&nbsp;(present,&nbsp;dismiss,&nbsp;token&nbsp;management) | Yes | Yes | Yes | Yes | |
 | Custom&nbsp;Branding | Yes | Yes | Yes | Yes | App name (`hostAppName`), primary color, theme, logo, privacy link, Rolla Band wording (`removeRollaBandReferences`) — all optional, per-field overrides |
-| Module&nbsp;Disabling | Yes | Yes | Yes | Yes | `disabledModules`; `weight`, `bloodPressure`, `leaderboards`, `insights`, `nutrition`, `groupActivities` and `referrals` can currently be disabled |
+| Module&nbsp;Disabling | Yes | Yes | Yes | Yes | `disabledModules`; `weight`, `bloodPressure`, `leaderboards`, `insights`, `nutrition`, `groupActivities`, `referrals` and `activityTracking` can currently be disabled; `activityTracking` with the `band` data source disabled runs the SDK without Bluetooth and location |
 | Data&nbsp;Source&nbsp;Hiding | Yes | Yes | Yes | Yes | `disabledDataSources`; hide band/Garmin/Oura/Apple Health/Health Connect connect options |
 | Garmin&nbsp;/&nbsp;Oura&nbsp;In-App&nbsp;Sign-In&nbsp;Return&nbsp;(<code>oauthCallbackScheme</code>) | Yes | Yes | Yes | Yes | Optional; must match the `app_scheme` Rolla configures for your partner account, and Android apps register it on `flutter_web_auth_2`'s `CallbackActivity`; unset keeps the external-browser flow |
 | Host-Controlled&nbsp;Language | Yes | Yes | Yes | Yes | `language` (`RollaLanguage`); force one of the SDK's 8 languages, or leave it profile-driven |
