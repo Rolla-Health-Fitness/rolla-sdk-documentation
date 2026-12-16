@@ -315,7 +315,7 @@ switch (connect.outcome) {
 - **Health Connect not installed.** `isAvailable` is `true` for Health Connect on Android even when Health Connect is not installed; the connect then answers `notAvailable`.
 - **Disconnecting the primary source.** The first other connected Garmin, Oura, Apple Health or Health Connect source becomes primary; a Rolla device is never promoted. If that step fails the disconnect still reports success, so read `getDataSources` again after a disconnect. A disconnect while that source's import runs is refused at once with `alreadyInProgress`.
 - **A sign-in the system interrupted.** If the system closes your app while the Garmin or Oura sign-in is open (Android does under memory pressure), the `connectDataSource` future never completes. The next time `initializeWithToken` runs for the same user, within an hour, the SDK finishes that connect: `connected` when Rolla's backend has the source (made primary if the call asked for it), otherwise `cancelled`. The result goes to `dataSourceConnectFinished` only, once.
-- **A refused Health Connect permission** completes with `permissionDenied`. After repeated refusals Android stops showing the permission screen, and the connect completes with the same `permissionDenied` at once. Either way the SDK cannot ask again: send the user to Health Connect's settings yourself, then connect again. The connect also asks for the activity recognition and location permissions; refusing either is `permissionDenied` too.
+- **A refused Health Connect permission** completes with `permissionDenied`. After repeated refusals Android stops showing the permission screen, and the connect completes with the same `permissionDenied` at once. Either way the SDK cannot ask again: send the user to Health Connect's settings yourself, then connect again.
 - **Apple Health permissions.** HealthKit does not tell apps whether the user refused read access, so an Apple Health connect completes with `connected` even when the user turned every type off; its data then does not arrive. Apple Health never answers `permissionDenied`.
 - **Disconnecting Apple Health or Health Connect** removes the connection at Rolla only; the system permissions stay granted. `getDataSources` shows Rolla's record of the connection, not the system permission state.
 - **The Rolla device** is not in `sources`; see the [note above](#data-sources). `primarySource` can still be `RollaDataSource.band` for a user who paired a device in the SDK UI.
@@ -574,7 +574,7 @@ One step on `historicalImportProgress`, and the result of `startHistoricalImport
 | `unsupportedSource` | The Rolla device is not supported in a custom data sources UI; pairing it stays in the SDK UI | Do not offer the device in your screens |
 | `sourceDisabled` | The source is in `disabledDataSources` | Do not offer it |
 | `notAvailable` | The source does not exist here (Apple Health on Android, Health Connect on iOS or not installed, no HealthKit) | Hide the source, or point the user to Health Connect on Google Play |
-| `permissionDenied` | Health Connect: the user refused the permissions, or Android no longer shows the permission screen after repeated refusals (also a refused activity recognition or location permission). Never on Apple Health | Send the user to Health Connect's settings (or your app's settings), then connect again |
+| `permissionDenied` | Health Connect: the user refused the permissions, or Android no longer shows the permission screen after repeated refusals. Never on Apple Health | Send the user to Health Connect's settings (or your app's settings), then connect again |
 | `providerError` | Garmin or Oura refused or failed the sign-in | Let the user try again; contact Rolla if it persists |
 | `invalidRequest` | The Garmin or Oura sign-in link expired or was refused before the user finished | Start the connect again |
 | `providerCredentialsInvalid` | The Garmin or Oura app Rolla set up for your partner account cannot be used right now | Do not offer a retry: a retry does not help until Rolla has fixed it. Contact Rolla |
@@ -646,7 +646,7 @@ class TokenRefreshResult {
 
 ### `RollaDisabledModule`
 
-`weight`, `bloodPressure`, `leaderboards`, `insights`, `nutrition`, `groupActivities`, `referrals` (new in 0.2.1: an exhaustive `switch` needs the case, or a `default` branch). See [Configuration → Module configuration](05-configuration.md#module-configuration).
+`weight`, `bloodPressure`, `leaderboards`, `insights`, `nutrition`, `groupActivities`, `referrals`, `activityTracking` (new in 0.2.4: an exhaustive `switch` needs the case, or a `default` branch). See [Configuration → Module configuration](05-configuration.md#module-configuration).
 
 ### `RollaDataSource`
 

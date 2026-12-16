@@ -19,7 +19,7 @@ dependencies:
 
 No authentication is required — the package is published to the public pub.dev registry. Requires **Flutter 3.35.6 / Dart 3.9.2** or newer, see [Prerequisites](01-prerequisites.md).
 
-> `rolla_sdk` pins three plugins to exact versions on purpose — `mapbox_maps_flutter 2.22.0`, `health 13.3.1`, `device_info_plus 12.3.0` — because the SDK's native code is built against them. If your app depends on one of these directly, align your constraint with the pinned version or `flutter pub get` fails to solve. It also constrains other common packages to a major version (`go_router ^14`, `flutter_bloc ^8`, `get_it ^8`, `flutter_local_notifications ^17`, `geolocator ^10`, `share_plus ^10`); if `flutter pub get` reports a conflict on one of these, align your constraint.
+> `rolla_sdk` pins three plugins to exact versions on purpose — `mapbox_maps_flutter 2.22.0`, `health 13.3.1`, `device_info_plus 12.3.0` — because the SDK's native code is built against them. If your app depends on one of these directly, align your constraint with the pinned version or `flutter pub get` fails to solve. It also constrains other common packages to a major version (`go_router ^14`, `flutter_bloc ^8`, `get_it ^8`, `flutter_local_notifications ^17`, `share_plus ^10`); if `flutter pub get` reports a conflict on one of these, align your constraint.
 
 ## 2. iOS — Deployment Target and Pods
 

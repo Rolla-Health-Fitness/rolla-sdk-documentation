@@ -16,6 +16,8 @@ Add the following permissions to your `Info.plist` file:
 </array>
 ```
 
+> **No Rolla device and no workout recording?** From 0.2.4 leave both modes out; see [Running Without Bluetooth and Location](05-configuration.md#running-without-bluetooth-and-location).
+
 ### Bluetooth Permissions
 
 ```xml
@@ -119,7 +121,7 @@ This section is the partner-facing justification for every permission the SDK re
 
 | Permission | Required / Optional | Rationale |
 |------------|---------------------|-----------|
-| `NSBluetoothAlwaysUsageDescription` | Required for any band-paired feature | The SDK initializes a `CBCentralManager` to scan for and connect to Rolla fitness bands. iOS 13+ shows the system Bluetooth prompt the moment `CBCentralManager` is allocated. |
+| `NSBluetoothAlwaysUsageDescription` | Required for any band-paired feature | The SDK initializes a `CBCentralManager` to scan for and connect to Rolla fitness bands. iOS 13+ shows the system Bluetooth prompt the moment `CBCentralManager` is allocated: when the SDK starts in the engine, and never when the host disables both `activityTracking` and the `band` data source. |
 | `NSBluetoothPeripheralUsageDescription` | Optional | Legacy iOS-12-and-below companion key. The SDK does not act as a peripheral (no `CBPeripheralManager` allocations), but Apple's static analyzer will warn if only one of the two Bluetooth keys is present, so we recommend declaring it for compatibility with older deployment targets and to silence the warning. |
 
 ### Apple Health

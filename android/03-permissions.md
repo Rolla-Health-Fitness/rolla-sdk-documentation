@@ -24,7 +24,7 @@ You will receive the Mapbox token from Rolla along with your partner credentials
 
 Smartphone-only workout tracking lets workouts be started and tracked with no paired wearable, using the phone's step counter and motion sensors. Reading the phone's step counter on Android 10+ (API 29+) requires the `ACTIVITY_RECOGNITION` permission.
 
-You can add this permission yourself, or let the manifest merger pull it in from the SDK's bundled manifest — the SDK already declares it, so it merges in automatically:
+If you run the SDK without workout recording and the Rolla device, do not declare it; see [Running Without Bluetooth and Location](05-configuration.md#running-without-bluetooth-and-location). Otherwise you can add this permission yourself, or let the manifest merger pull it in from the SDK's bundled manifest — the SDK already declares it, so it merges in automatically:
 
 ```xml
 <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
@@ -194,6 +194,8 @@ Every notification the SDK posts carries a payload naming its tap destination, s
 The SDK's scheduled reminders — the inactivity reminder and the evening battery warning — fire through `flutter_local_notifications`' `com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver`, and its `ScheduledNotificationBootReceiver` re-registers the pending ones after a reboot or an app update. The SDK's manifest declares both, so manifest merging adds them to your app — there is nothing for you to add. The one case that needs attention is an app that already declares these receivers because another Flutter module in it bundles `flutter_local_notifications` too: with the standard attributes (`android:exported="false"`) the merge is clean; different attributes need a `tools:replace`.
 
 ## Permissions Rationale
+
+> **No Rolla device and no workout recording?** From 0.2.4 the SDK can run without Bluetooth and location, and your app can remove those declarations from its merged manifest. See [Running Without Bluetooth and Location](05-configuration.md#running-without-bluetooth-and-location).
 
 This section is the partner-facing justification for every permission the SDK requests on Android. The wording is intended to be lifted into a privacy policy or pasted into the **Play Console → App content → Data safety** form. Permissions are grouped by the user-visible capability they gate.
 

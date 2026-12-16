@@ -116,15 +116,15 @@ Feature support across the four integration paths. The Flutter package embeds th
 |---------|:---:|:-------:|:-------:|:-----------------:|-------|
 | Core&nbsp;SDK&nbsp;(present,&nbsp;dismiss,&nbsp;token&nbsp;management) | Yes | Yes | Yes | Yes | |
 | Custom&nbsp;Branding | Yes | Yes | Yes | Yes | App name (`hostAppName`), primary color, theme, logo, privacy link, Rolla Band wording (`removeRollaBandReferences`) — all optional, per-field overrides |
-| Module&nbsp;Disabling | Yes | Yes | Yes | Yes | `disabledModules`; `weight`, `bloodPressure`, `leaderboards`, `insights`, `nutrition`, `groupActivities` and `referrals` can currently be disabled |
+| Module&nbsp;Disabling | Yes | Yes | Yes | Yes | `disabledModules`; `weight`, `bloodPressure`, `leaderboards`, `insights`, `nutrition`, `groupActivities`, `referrals` and `activityTracking` can currently be disabled; `activityTracking` with the `band` data source disabled runs the SDK without Bluetooth, location or motion access |
 | Data&nbsp;Source&nbsp;Hiding | Yes | Yes | Yes | Yes | `disabledDataSources`; hide band/Garmin/Oura/Apple Health/Health Connect connect options |
 | Garmin&nbsp;/&nbsp;Oura&nbsp;In-App&nbsp;Sign-In&nbsp;Return&nbsp;(<code>oauthCallbackScheme</code>) | Yes | Yes | Yes | Yes | Optional; must match the `app_scheme` Rolla configures for your partner account, and Android apps register it on `flutter_web_auth_2`'s `CallbackActivity`; unset keeps the external-browser flow |
 | Host-Controlled&nbsp;Language | Yes | Yes | Yes | Yes | `language` (`RollaLanguage`); force one of the SDK's 8 languages, or leave it profile-driven |
 | Leaderboards | Yes | Yes | Yes | Yes | Opt-in weekly/monthly rankings on Health Score / Active Points; hide via `disabledModules` |
 | Insights | Yes | Yes | Yes | Yes | Personalized insights feed with a Home-screen entry and unread badge; hide via `disabledModules` |
 | Nutrition | Yes | Yes | Yes | Yes | On by default: calorie budget, meals, water, weight goals, meal plans, and day templates; AI meal estimates from a photo or description, enabled per partner by Rolla; Home-screen entry beside Insights; hide via `disabledModules`; needs `NSCameraUsageDescription` (iOS) / two CameraX manifest overrides (Android) |
-| Group&nbsp;Sessions | Yes | Yes | Yes | Yes | Create or join a group from the activity setup and follow the participants live; outdoors, participants see each other on the workout map; Rolla's backend enables it per tenant; hide via `disabledModules` (`groupActivities`) |
-| Live&nbsp;Sharing | Yes | Yes | Yes | Yes | A link to watch a workout live on a web page, optionally behind a password; off unless Rolla enables it for your tenant; hidden with `groupActivities` |
+| Group&nbsp;Sessions | Yes | Yes | Yes | Yes | Create or join a group from the activity setup and follow the participants live; outdoors, participants see each other on the workout map; Rolla's backend enables it per tenant; hide via `disabledModules` (`groupActivities`, or `activityTracking`, which removes workout recording) |
+| Live&nbsp;Sharing | Yes | Yes | Yes | Yes | A link to watch a workout live on a web page, optionally behind a password; off unless Rolla enables it for your tenant; hidden with `groupActivities` or `activityTracking` |
 | Referrals | Yes | Yes | Yes | Yes | The user's invite code with share and a joined count; off unless Rolla enables it for your tenant; hide via `disabledModules` (`referrals`) |
 | Goals&nbsp;on&nbsp;Home | Yes | Yes | Yes | Yes | `showGoalsSection` (default `false`): the user's goals with an edit action at the bottom of Home |
 | Add&nbsp;Button&nbsp;(<code>showAddButton</code>) | Yes | Yes | Yes | Yes | Default `true`; `false` hides the add (+) button and its quick actions |
@@ -132,7 +132,7 @@ Feature support across the four integration paths. The Flutter package embeds th
 | <code>show()</code>&nbsp;Transition&nbsp;Option | Yes | Yes | **No** | Yes | `RollaTransition`: `default` or `fade` open/close animation; in Flutter, the route you push `RollaSdkHome` on owns the animation |
 | Host-Driven&nbsp;Navigation | Yes | Yes | Yes | Yes | `openScreen`: open the SDK directly on a specific screen — Activities, insights, nutrition, activity history, goals, Home, or the last-opened state; `openActivityReview`, `openMetricDetail` and `openScoreDetail` open a workout's review or a metric's or score's detail page |
 | Notification&nbsp;Tap&nbsp;Routing | Yes | Yes | **No** | Yes | `notificationTarget`: recognize a tapped Rolla notification and resolve its destination — an SDK screen for `openScreen`, or the OS app-settings page; in Flutter, the SDK routes its own notification taps |
-| External&nbsp;Heart&nbsp;Rate&nbsp;Monitors | Yes | Yes | Yes | Yes | Standard Bluetooth HR chest straps and arm bands as a workout's heart rate source |
+| External&nbsp;Heart&nbsp;Rate&nbsp;Monitors | Yes | Yes | Yes | Yes | Standard Bluetooth HR chest straps and arm bands as a workout's heart rate source; hidden with `activityTracking` |
 | Manual&nbsp;Sleep&nbsp;Logging | Yes | Yes | Yes | Yes | Users can log or correct a night from the sleep detail screen (last 7 days) |
 | Historical&nbsp;Data&nbsp;Import | Yes | Yes | Yes | Yes | One-time backfill offered when a data source is connected; restartable from Data Sources |
 | Host-Built&nbsp;Data&nbsp;Source&nbsp;Screens | Yes | Yes | Yes | Yes | Connect Garmin, Oura, Apple Health and Health Connect and run the historical import from your own screens, with typed errors and import progress; `showDataSourceScreens: false` hides the SDK's own. The Rolla device is not supported in these screens: pairing it stays in the SDK UI. See the [iOS](ios/10-api-reference.md#data-sources) / [Android](android/08-api-reference.md#data-sources) / [Flutter](flutter/07-api-reference.md#data-sources) / [React Native](react-native/08-api-reference.md#data-sources) API references |
@@ -142,7 +142,7 @@ Feature support across the four integration paths. The Flutter package embeds th
 | Health&nbsp;Connect | No | Yes | Yes&nbsp;(Android) | Yes&nbsp;(Android) | Host app declares the manifest entries |
 | Live&nbsp;Activities&nbsp;(Lock&nbsp;Screen&nbsp;/&nbsp;Dynamic&nbsp;Island) | Yes | **No** | Yes&nbsp;(iOS) | Yes&nbsp;(iOS) | Requires iOS 16.1+ and a widget extension in your iOS project |
 | Bluetooth&nbsp;Band&nbsp;Sync | Yes | Yes | Yes | Yes | Background mode on iOS; foreground service on Android |
-| Smartphone-Only&nbsp;Workout&nbsp;Tracking | Yes | Yes | Yes | Yes | Needs `NSMotionUsageDescription` (iOS) / `ACTIVITY_RECOGNITION` (Android, SDK-declared) |
+| Smartphone-Only&nbsp;Workout&nbsp;Tracking | Yes | Yes | Yes | Yes | Needs `NSMotionUsageDescription` (iOS) / `ACTIVITY_RECOGNITION` (Android, SDK-declared); hidden with `activityTracking` |
 | Mapbox&nbsp;Maps | Yes | Yes | Yes | Yes | Token via `Info.plist` (iOS) / `strings.xml` (Android) |
 | Background&nbsp;Location | Yes | Yes | Yes | Yes | |
 

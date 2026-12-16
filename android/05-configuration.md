@@ -145,6 +145,7 @@ val configuration = RollaConfiguration(
 | `RollaDisabledModule.NUTRITION` | The Nutrition module (the Nutrition screen, the Meal quick action, the Home screen's Nutrition entry, and `RollaScreen.NUTRITION`) |
 | `RollaDisabledModule.GROUP_ACTIVITIES` | Group sessions (creating or joining a group from the activity setup, following the participants live, and Live Sharing) |
 | `RollaDisabledModule.REFERRALS` | The Referral page (the user's invite code and how many people joined with it) |
+| `RollaDisabledModule.ACTIVITY_TRACKING` | Live workout recording, and with it heart rate monitors and group sessions. Workout history, manual entries and workouts imported from a data source stay. See [Running Without Bluetooth and Location](#running-without-bluetooth-and-location) |
 
 Leaderboards let users compare their Health Score or Active Points against other users in your tenant over weekly and monthly periods, with join/leave controls per challenge type. Disable the module to hide competitive rankings everywhere in the SDK UI.
 
@@ -166,7 +167,55 @@ The Referral page shows the user's invite code with copy and share, and how many
 
 **New value in 0.2.1.** `RollaDisabledModule` gains `REFERRALS`. A `when` used as an expression over every value needs a branch for it, or an `else`; code that only passes values in keeps compiling.
 
+**New value in 0.2.4.** `RollaDisabledModule` gains `ACTIVITY_TRACKING`. A `when` used as an expression over every value needs a branch for it, or an `else`; code that only passes values in keeps compiling.
+
 Additional modules will become disable-able in future releases. If there is a module you need to hide that isn't listed yet, contact Rolla during onboarding and we will prioritize adding it to `RollaDisabledModule`.
+
+## Running Without Bluetooth and Location
+
+Available from 0.2.4. An app that offers neither the Rolla device nor workout recording (its users connect Garmin, Oura, Apple Health or Health Connect) switches both off:
+
+```kotlin
+import com.rolla.sdk.wrapper.config.RollaDataSource
+import com.rolla.sdk.wrapper.config.RollaDisabledModule
+
+val configuration = RollaConfiguration(
+    token = token,
+    partnerId = partnerId,
+    disabledModules = setOf(RollaDisabledModule.ACTIVITY_TRACKING),
+    disabledDataSources = setOf(RollaDataSource.BAND)
+)
+```
+
+With both set the SDK never asks for Bluetooth, location or motion access: there is no pairing and no workout recording, and the permission screens and Settings rows for them are gone. Workout history, manual entries and workouts imported from a data source stay. What the SDK still asks for is notifications, the camera for the nutrition photo scan, and Apple Health or Health Connect when the user connects one. A Rolla device paired under an earlier configuration is no longer connected or synced, and the headless band calls answer `NO_BAND_PAIRED`.
+
+With only one of the two set, Bluetooth stays in use, for the Rolla device or for a heart rate monitor during a workout. Keep at least one other data source offered: if `disabledDataSources` hides every source your platform supports, the SDK keeps the Rolla device available (see [Data Source Configuration](#data-source-configuration)) and Bluetooth stays in use.
+
+The SDK's manifest still merges its Bluetooth, location, activity-recognition and foreground-service declarations into your app, and only your app's manifest can remove them. Add this to your app's `AndroidManifest.xml` (with `xmlns:tools="http://schemas.android.com/tools"` on `<manifest>`); your Play Console listing then needs no location or foreground-service declaration for the SDK:
+
+```xml
+<uses-permission android:name="android.permission.BLUETOOTH" tools:node="remove" />
+<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" tools:node="remove" />
+<uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" tools:node="remove" />
+<uses-permission android:name="android.permission.BLUETOOTH_SCAN" tools:node="remove" />
+<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" tools:node="remove" />
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+<uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
+<uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" tools:node="remove" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" tools:node="remove" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" tools:node="remove" />
+
+<application>
+    <service android:name="com.rolla.sdk.location.LocationService" tools:node="remove" />
+    <service android:name="com.rolla.sdk.ble.BleForegroundService" tools:node="remove" />
+    <service android:name="com.rolla.sdk.dfu.DfuService" tools:node="remove" />
+</application>
+```
+
+Remove them only with both values set: with one of the two, the SDK still uses Bluetooth and needs every declaration.
+
+If your own manifest declares any of these permissions (for example `ACTIVITY_RECOGNITION`, which [Smartphone-Only Workouts](03-permissions.md#smartphone-only-workouts-activity_recognition) lets you add yourself), delete that declaration: a permission cannot be both declared and removed in the same manifest.
 
 ## Add Button
 
@@ -230,7 +279,7 @@ A hidden source's connect option is suppressed everywhere the user picks a sourc
 
 - **Deny-list semantics.** An empty set (the default) offers every source. Each value present hides that source. This matches `disabledModules`.
 - **Already-connected sources stay visible.** If a user has already connected a source that you later disable, it still appears on the Data Sources screen so they can view or disconnect it — only offering a *new* connection is suppressed.
-- **The band is a safety floor.** At least one source is always connectable. If you disable *every* source, the SDK keeps the Rolla Band available so onboarding never dead-ends.
+- **The band is a safety floor.** At least one source is always connectable. If you disable *every* source, the SDK keeps the Rolla device available so onboarding never dead-ends.
 - **Band-only skips the picker.** If the Rolla Band is the only source left enabled, there is no data-source selection screen — onboarding takes the user straight to the band pairing screen (the gate becomes band pairing instead of source choosing), and the Data Sources entry is hidden from the Options sheet. Band status and unpairing remain available from the band button on the Home screen.
 
 ### RollaDataSource

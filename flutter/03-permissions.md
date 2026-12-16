@@ -158,6 +158,8 @@ Without it the SDK runs, but every map stays blank — see [Android Permissions 
 
 ### AndroidManifest.xml
 
+> **No Rolla device and no workout recording?** From 0.2.4 the SDK can run without Bluetooth and location, and your app can remove those declarations from its merged manifest. See [Running without Bluetooth and location](05-configuration.md#running-without-bluetooth-and-location).
+
 The package's own Android manifest declares the Bluetooth (including `BLUETOOTH_ADVERTISE`), location, activity-recognition, foreground-service, notification and boot permissions the SDK needs, and the manifest merger pulls them into your app — you do not declare those. A few things are still yours to declare, because Google reviews the **merged** manifest under your app's identity:
 
 **Internet.** Flutter's debug manifest adds `INTERNET` for hot reload; release builds need it declared explicitly.
@@ -264,7 +266,7 @@ The SDK creates its notification channels itself, with brand-neutral names that 
 
 ## Runtime Prompts
 
-Runtime permission prompts — the Bluetooth, location, motion, camera, HealthKit and Health Connect dialogs — are driven by the SDK from its own UI when the user reaches the feature that needs them. Your Dart code calls no permission API. One prompt comes earlier: `initializeWithToken` requests the notification permission (Android 13+ `POST_NOTIFICATIONS`; iOS alert, badge and sound) the first time it runs, so call it at a point where that prompt makes sense, or request the permission yourself beforehand. The exception is the headless calls: because there is no SDK UI to prompt from, a missing permission makes them return a typed reason (`bluetoothPermissionRequired`, `healthConnectPermissionRequired`, …) instead of prompting — request the permission first, for example with [`permission_handler`](https://pub.dev/packages/permission_handler). See [API Reference → Headless Calls](07-api-reference.md#headless-calls).
+Runtime permission prompts — the Bluetooth, location, motion, camera, HealthKit and Health Connect dialogs — are driven by the SDK from its own UI when the user reaches the feature that needs them. Your Dart code calls no permission API. One prompt comes earlier: `initializeWithToken` requests the notification permission (Android 13+ `POST_NOTIFICATIONS`; iOS alert, badge and sound) the first time it runs, so call it at a point where that prompt makes sense, or request the permission yourself beforehand. On iOS the Bluetooth prompt also comes at `initializeWithToken` (before 0.2.4, at app launch), unless both `activityTracking` and the `band` data source are disabled. The exception is the headless calls: because there is no SDK UI to prompt from, a missing permission makes them return a typed reason (`bluetoothPermissionRequired`, `healthConnectPermissionRequired`, …) instead of prompting — request the permission first, for example with [`permission_handler`](https://pub.dev/packages/permission_handler). See [API Reference → Headless Calls](07-api-reference.md#headless-calls).
 
 ---
 
