@@ -137,6 +137,7 @@ let configuration = RollaConfiguration(
 | `.groupActivities` | Group sessions (creating or joining a group from the activity setup, following the participants live, and Live Sharing) |
 | `.referrals` | The Referral page (the user's invite code and how many people joined with it) |
 | `.activityTracking` | Live workout recording, and with it heart rate monitors and group sessions. Workout history, manual entries and workouts imported from a data source stay. See [Running Without Bluetooth and Location](#running-without-bluetooth-and-location) |
+| `.notifications` | The SDK's own notifications (the inactivity reminder, the device battery warning, the access reminder and the missing background location alert) and the permission request for them. See [Running Without Notifications](#running-without-notifications) |
 
 Leaderboards let users compare their Health Score or Active Points against other users in your tenant over weekly and monthly periods, with join/leave controls per challenge type. Disable the module to hide competitive rankings everywhere in the SDK UI.
 
@@ -158,7 +159,7 @@ The Referral page shows the user's invite code with copy and share, and how many
 
 **New value in 0.2.1.** `RollaDisabledModule` gains `.referrals`. A `switch` that covers every case needs one for it, or a `default` branch; code that only passes values in keeps compiling.
 
-**New value in 0.2.4.** `RollaDisabledModule` gains `.activityTracking`. A `switch` that covers every case needs one for it, or a `default` branch; code that only passes values in keeps compiling.
+**New values in 0.2.4.** `RollaDisabledModule` gains `.activityTracking` and `.notifications`. A `switch` that covers every case needs one for each, or a `default` branch; code that only passes values in keeps compiling.
 
 Additional modules will become disable-able in future releases. If there is a module you need to hide that isn't listed yet, contact Rolla during onboarding and we will prioritize adding it to `RollaDisabledModule`.
 
@@ -175,7 +176,7 @@ let configuration = RollaConfiguration(
 )
 ```
 
-With both set the SDK never asks for Bluetooth, location or motion access: there is no pairing and no workout recording, and the permission screens and Settings rows for them are gone. Workout history, manual entries and workouts imported from a data source stay. What the SDK still asks for is notifications, the camera for the nutrition photo scan, and Apple Health or Health Connect when the user connects one. A Rolla device paired under an earlier configuration is no longer connected or synced, and the headless band calls answer `.noBandPaired`.
+With both set the SDK never asks for Bluetooth, location or motion access: there is no pairing and no workout recording, and the permission screens and Settings rows for them are gone. Workout history, manual entries and workouts imported from a data source stay. What the SDK still asks for is notifications (unless you [turn them off](#running-without-notifications)), the camera for the nutrition photo scan, and Apple Health or Health Connect when the user connects one. A Rolla device paired under an earlier configuration is no longer connected or synced, and the headless band calls answer `.noBandPaired`.
 
 With only one of the two set, Bluetooth stays in use, for the Rolla device or for a heart rate monitor during a workout. Keep at least one other data source offered: if `disabledDataSources` hides every source your platform supports, the SDK keeps the Rolla device available (see [Data Source Configuration](#data-source-configuration)) and Bluetooth stays in use.
 
@@ -184,6 +185,19 @@ Leave `location` and `bluetooth-central` out of `UIBackgroundModes`. Keep the Bl
 Live Activities run only during a recorded workout, so the widget extension and its setup ([Live Activities](09-live-activities.md)) are not needed either.
 
 With both values set the SDK never creates its Bluetooth manager, so iOS never shows the Bluetooth permission prompt. Otherwise the prompt appears when the SDK starts in the engine: on `warmUpEngine()`, the first `show()` or a headless call.
+
+## Running Without Notifications
+
+Available from 0.2.4. An app that sends its own notifications, or wants none from the SDK, switches the SDK's off:
+
+```swift
+let config = RollaConfiguration(
+    // ...
+    disabledModules: [.notifications]
+)
+```
+
+The SDK then never asks for the notification permission and posts and schedules nothing: no inactivity reminder, no device battery warning, no access reminder, no missing background location alert. Reminders it scheduled before the value was set are cancelled at the next app launch. There is nothing to declare or remove in your project. The Live Activity of a running workout is not a notification and stays.
 
 ## Add Button
 

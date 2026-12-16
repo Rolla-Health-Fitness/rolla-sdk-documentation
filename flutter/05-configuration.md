@@ -212,6 +212,7 @@ await RollaSDK.initializeWithToken(
 | `groupActivities` | Group sessions (creating or joining a group from the activity setup, following the participants live, and Live Sharing) |
 | `referrals` | The Referral page (the user's invite code and how many people joined with it), and its row on the More page |
 | `activityTracking` | Live workout recording, and with it heart rate monitors and group sessions. Workout history, manual entries and workouts imported from a data source stay. See [Running without Bluetooth and location](#running-without-bluetooth-and-location) |
+| `notifications` | The SDK's own notifications (the inactivity reminder, the device battery warning, the access reminder and the missing background location alert) and the permission request for them. See [Running Without Notifications](#running-without-notifications) |
 
 Leaderboards let users compare their Health Score or Active Points against other users in your tenant over weekly and monthly periods, with join/leave controls per challenge type. Disable the module to hide competitive rankings everywhere in the SDK UI.
 
@@ -231,7 +232,7 @@ The Referral page shows the user's invite code with copy and share, and how many
 
 0.2.1 adds `referrals` to `RollaDisabledModule`, and 0.2.0 added `nutrition` and `groupActivities` to it and `nutrition` to `RollaScreen`, so an exhaustive `switch` over either enum needs the new cases, or a `default` branch.
 
-0.2.4 adds `activityTracking` to `RollaDisabledModule`, so an exhaustive `switch` over it needs the new case, or a `default` branch.
+0.2.4 adds `activityTracking` and `notifications` to `RollaDisabledModule`, so an exhaustive `switch` over it needs the new cases, or a `default` branch.
 
 Additional modules will become disable-able in future releases. If there is a module you need to hide that isn't listed yet, contact Rolla during onboarding and we will prioritize adding it to `RollaDisabledModule`.
 
@@ -247,7 +248,7 @@ await RollaSDK.initializeWithToken(
 );
 ```
 
-With both set the SDK never asks for Bluetooth, location or motion access: there is no pairing and no workout recording, and the permission screens and Settings rows for them are gone. Workout history, manual entries and workouts imported from a data source stay. What the SDK still asks for is notifications, the camera for the nutrition photo scan, and Apple Health or Health Connect when the user connects one. A Rolla device paired under an earlier configuration is no longer connected or synced, and the headless band calls answer `noBandPaired`.
+With both set the SDK never asks for Bluetooth, location or motion access: there is no pairing and no workout recording, and the permission screens and Settings rows for them are gone. Workout history, manual entries and workouts imported from a data source stay. What the SDK still asks for is notifications (unless you [turn them off](#running-without-notifications)), the camera for the nutrition photo scan, and Apple Health or Health Connect when the user connects one. A Rolla device paired under an earlier configuration is no longer connected or synced, and the headless band calls answer `noBandPaired`.
 
 With only one of the two set, Bluetooth stays in use, for the Rolla device or for a heart rate monitor during a workout. Keep at least one other data source offered: if `disabledDataSources` hides every source your platform supports, the SDK keeps the Rolla device available (see [Data Source Configuration](#data-source-configuration)) and Bluetooth stays in use.
 
@@ -284,6 +285,44 @@ Leave `location` and `bluetooth-central` out of `UIBackgroundModes`. Keep the Bl
 Live Activities run only during a recorded workout, so the widget extension and its setup ([Live Activities](../ios/09-live-activities.md)) are not needed either.
 
 From 0.2.4 the iOS Bluetooth permission prompt appears when `initializeWithToken` runs, no longer when your app launches, and with both values set it never appears.
+
+## Running Without Notifications
+
+Available from 0.2.4. An app that sends its own notifications, or wants none from the SDK, switches the SDK's off:
+
+```dart
+await RollaSDK.initializeWithToken(
+  // ...
+  disabledModules: {RollaDisabledModule.notifications},
+);
+```
+
+The SDK then never asks for the notification permission and posts and schedules nothing: no inactivity reminder, no device battery warning, no access reminder, no missing background location alert. Reminders it scheduled before the value was set are cancelled at the next app launch. The SDK also leaves `flutter_local_notifications` uninitialized, so your app can use that plugin for its own local notifications.
+
+The ongoing Android notification of a running workout is not affected: Android requires it of a foreground service. The SDK no longer asks for the permission that shows it on Android 13 and later, so an app that keeps workout recording asks for `POST_NOTIFICATIONS` itself.
+
+### Android
+
+The SDK's manifest still merges its notification declarations into your app. Remove the scheduling ones in `android/app/src/main/AndroidManifest.xml` (with `xmlns:tools="http://schemas.android.com/tools"` on `<manifest>`), unless your own code schedules notifications with `flutter_local_notifications` or something else in your app starts at boot:
+
+```xml
+<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
+
+<application>
+    <receiver android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" tools:node="remove" />
+    <receiver android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver" tools:node="remove" />
+</application>
+```
+
+An app that also disables workout recording (`activityTracking`) and posts no notification of its own can remove the permission as well:
+
+```xml
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
+```
+
+### iOS
+
+Nothing to declare or remove. The Live Activity of a running workout is not a notification and stays.
 
 ## Bottom Navigation
 
