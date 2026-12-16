@@ -353,7 +353,7 @@ An activity's `type` is `'walk'`, `'run'`, `'cycling'`, `'cardio'` or `'other'`:
 
 ## Headless Methods
 
-Four methods run **headlessly** — no SDK UI needs to be opened. Each starts the engine automatically on first use. Because there is no UI to prompt from, **your app owns OS permissions**: when one is missing, the methods resolve with a typed reason instead of prompting. They reject only on a transport failure — the engine not starting, or an SDK `RollaError` (the rejection `code` is the native error code).
+Four methods run **headlessly** — no SDK UI needs to be opened. Each starts the engine automatically on first use. Because there is no UI to prompt from, **your app owns OS permissions**: when one is missing, the methods resolve with a typed reason instead of prompting. From 0.2.4 `syncHealthData` can ask for it itself: see [Asking for a missing permission](#asking-for-a-missing-permission). They reject only on a transport failure — the engine not starting, or an SDK `RollaError` (the rejection `code` is the native error code).
 
 ### warmUpEngine
 
@@ -366,7 +366,7 @@ Starts and configures the engine ahead of time so the headless calls — and the
 ### syncHealthData
 
 ```ts
-Rolla.syncHealthData(config: RollaConfiguration, options?: { includeSamples?: boolean }): Promise<RollaSyncResult>
+Rolla.syncHealthData(config: RollaConfiguration, options?: { includeSamples?: boolean; requestPermissions?: boolean }): Promise<RollaSyncResult>
 ```
 
 Runs a full sync of the user's primary data source (band over BLE, Apple Health, or Health Connect) and resolves with a typed [`RollaSyncResult`](#rollasyncresult) — the same result is also delivered to `onSyncHealthDataCompleted` listeners:
@@ -381,6 +381,17 @@ Runs a full sync of the user's primary data source (band over BLE, Apple Health,
 | `error` | Set on `'failure'` and `'partial'`. When streams failed, it is the first failed stream's error; each failed stream's own error is in `streamResults` |
 | `syncedData` | Per-stream summary of what was uploaded; pass `{ includeSamples: true }` to also receive raw sample arrays. Set on `'success'` and `'partial'`; omitted on `'skipped'` and `'failure'`, and on a sync that overlapped another one. A band sync where every stream failed is a `'failure'` and reports no battery level — use [`getBandBatteryLevel()`](#getbandbatterylevel) |
 | `streamResults` | One `RollaSyncStreamResult` per stream the sync attempted, in upload order. `stream`: `'heartRate'`, `'hrv'`, `'steps'`, `'sleep'`, then `'weight'`, `'bloodPressure'`, `'workouts'` for Apple Health and Health Connect. `status`: `'uploaded'` (new data reached the server), `'noNewData'` (nothing new to upload), `'failed'` (reading or uploading failed), `'permissionRequired'` (needs a permission your app has not granted). `error`, on `'failed'` and `'permissionRequired'`, says what failed or which permission is missing. Empty when no stream ran — `'skipped'`, a failure before any stream started, Garmin/Oura refreshes |
+
+#### Asking for a missing permission
+
+By default a sync only checks permissions: when the one its source needs is missing, it resolves as `'skipped'` with `'healthConnectPermissionRequired'`, `'appleHealthPermissionRequired'` or `'bluetoothPermissionRequired'`. With `requestPermissions: true` the SDK asks the member for that permission first (Health Connect's permission screen, Apple Health's sheet, or the Android Bluetooth dialog for a Rolla band) and syncs once it is granted. A member who declines Health Connect or Bluetooth gets the same `skipReason`, and so does one who has declined often enough that Android no longer shows the dialog, so keep a way to send them to the system settings. Apple Health is the exception: Apple hides whether the member allowed reading, so after its sheet the sync runs either way and a member who allowed nothing gets a sync with no new data.
+
+```ts
+// From a screen the member is looking at, for example your home screen.
+const result = await Rolla.syncHealthData(config, { requestPermissions: true });
+```
+
+Leave it off for a sync started in the background, for example from a headless JS task: no prompt can show there, and on Android nothing is asked without an activity on screen. A Bluetooth radio that is switched off is not a permission and still resolves as `'bluetoothUnavailable'`. On Android 11 and older a Rolla band also needs location access, which this does not ask for. The option covers the access the source cannot sync without; a single stream reported as `'permissionRequired'` in `streamResults` is still yours to request. Available from 0.2.4.
 
 **Reading `streamResults`.** A `'permissionRequired'` stream does not change the outcome: a sync whose other streams uploaded or had no new data is still `'success'`. The SDK cannot prompt during a sync, so request the permission from your app and the stream syncs from then on — on Android, Health Connect workouts need Health Connect's past-data permission (`READ_HEALTH_DATA_HISTORY`). On iOS, HealthKit hides read denials, so a type whose read access is withheld reports `'noNewData'`, not `'permissionRequired'`. A `'failed'` stream is retried on every sync — one that fails for the same reason each time stays `'failed'` until the cause is fixed — and can still have uploaded part of its data: Health Connect steps upload day by day and workouts upload one at a time, and the accepted part is in `syncedData`. `error` is diagnostic text, not stable — don't parse it. Later versions may add values to `RollaSyncStream` and `RollaSyncStreamStatus`, so keep a `default` branch when switching over them.
 
