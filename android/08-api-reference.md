@@ -306,7 +306,7 @@ An activity's `type` is `walk`, `run`, `cycling`, `cardio` or `other`: golf repo
 
 ## Headless Methods
 
-Four methods run **headlessly** — no SDK UI needs to be opened. Each starts the engine automatically on first use. Because there is no UI to prompt from, **your app owns OS permissions**: when one is missing, the methods fail fast with a typed reason instead of prompting.
+Four methods run **headlessly** — no SDK UI needs to be opened. Each starts the engine automatically on first use. Because there is no UI to prompt from, **your app owns OS permissions**: when one is missing, the methods fail fast with a typed reason instead of prompting. From 0.2.4 `syncHealthData` can ask for it itself: see [Asking for a missing permission](#asking-for-a-missing-permission).
 
 ### warmUpEngine
 
@@ -345,7 +345,7 @@ By default a sync only checks permissions: when the one its source needs is miss
 rolla.syncHealthData(activity, requestPermissions = true) { result -> /* ... */ }
 ```
 
-The prompt runs in a transparent activity of the SDK, the same one `connectDataSource` uses; the sync itself stays off screen. With a context that is not an activity, or once that activity has left the screen, nothing is asked. Leave the option off for a sync started in the background, for example from WorkManager: no prompt can show there. A Bluetooth radio that is switched off is not a permission and still ends as `BLUETOOTH_UNAVAILABLE`. On Android 11 and older a Rolla band also needs location access, which this does not ask for. Java callers pass `requestPermissions` as the third argument, before the callback. Available from 0.2.4.
+The prompt runs in a transparent activity of the SDK, the same one `connectDataSource` uses; the sync itself stays off screen. With a context that is not an activity, or once that activity has left the screen, nothing is asked. Leave the option off for a sync started in the background, for example from WorkManager: no prompt can show there. A Bluetooth radio that is switched off is not a permission and still ends as `BLUETOOTH_UNAVAILABLE`. On Android 11 and older a Rolla band also needs location access, which this does not ask for. Java callers pass `requestPermissions` as the third argument, before the callback. The option covers the access the source cannot sync without; a single stream reported as `PERMISSION_REQUIRED` in `streamResults` is still yours to request. Available from 0.2.4.
 
 **Reading `streamResults`.** A `PERMISSION_REQUIRED` stream does not change the outcome: a sync whose other streams uploaded or had no new data is still `SUCCESS`. The SDK cannot prompt during a sync, so request the permission from your app and the stream syncs from then on — Health Connect workouts need Health Connect's past-data permission (`READ_HEALTH_DATA_HISTORY`). A `FAILED` stream is retried on every sync — one that fails for the same reason each time stays `FAILED` until the cause is fixed — and can still have uploaded part of its data: Health Connect steps upload day by day and workouts one at a time, and the accepted part is in `syncedData`. `error` is diagnostic text, not stable — don't parse it. Later versions may add values to `RollaSyncStream` and `RollaSyncStreamStatus`, so keep an `else` branch when switching over them.
 
