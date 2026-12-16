@@ -113,7 +113,7 @@ version solving failed.
 
 or a conflict on `mapbox_maps_flutter`, `health` or `device_info_plus`.
 
-**Cause:** your Flutter/Dart toolchain is below the floor, or one of your own dependencies conflicts with the versions `rolla_sdk` pins exactly (`mapbox_maps_flutter 2.22.0`, `health 13.3.1`, `device_info_plus 12.3.0`) or with a major version it constrains (`go_router ^14`, `flutter_bloc ^8`, `get_it ^8`, `flutter_local_notifications ^17`, `geolocator ^10`, `share_plus ^10`).
+**Cause:** your Flutter/Dart toolchain is below the floor, or one of your own dependencies conflicts with the versions `rolla_sdk` pins exactly (`mapbox_maps_flutter 2.22.0`, `health 13.3.1`, `device_info_plus 12.3.0`) or with a major version it constrains (`go_router ^14`, `flutter_bloc ^8`, `get_it ^8`, `flutter_local_notifications ^17`, `share_plus ^10`).
 
 **Fix:** confirm your toolchain meets **Flutter 3.35.6 / Dart 3.9.2** with `flutter --version` (upgrade with `flutter upgrade`). For a plugin conflict, align your own constraint with the pinned version; `flutter pub deps` shows which dependency carries the conflicting constraint.
 

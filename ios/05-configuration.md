@@ -136,7 +136,7 @@ let configuration = RollaConfiguration(
 | `.nutrition` | The Nutrition module (the Nutrition screen, the Meal quick action, the Home screen's Nutrition entry, and `RollaScreen.nutrition`) |
 | `.groupActivities` | Group sessions (creating or joining a group from the activity setup, following the participants live, and Live Sharing) |
 | `.referrals` | The Referral page (the user's invite code and how many people joined with it) |
-| `.activityTracking` | Live workout recording, and with it heart rate monitors and group sessions. Workout history, manual entries and workouts imported from a data source stay. See [Running without Bluetooth and location](#running-without-bluetooth-and-location) |
+| `.activityTracking` | Live workout recording, and with it heart rate monitors and group sessions. Workout history, manual entries and workouts imported from a data source stay. See [Running Without Bluetooth and Location](#running-without-bluetooth-and-location) |
 
 Leaderboards let users compare their Health Score or Active Points against other users in your tenant over weekly and monthly periods, with join/leave controls per challenge type. Disable the module to hide competitive rankings everywhere in the SDK UI.
 
@@ -175,13 +175,15 @@ let configuration = RollaConfiguration(
 )
 ```
 
-With both set the SDK never asks for Bluetooth, location or motion access: there is no pairing and no workout recording, and the permission screens and Settings rows for them are gone. Workout history, manual entries and workouts imported from a data source stay. What the SDK still asks for is notifications, the camera for the nutrition photo scan, and Apple Health or Health Connect when the user connects one.
+With both set the SDK never asks for Bluetooth, location or motion access: there is no pairing and no workout recording, and the permission screens and Settings rows for them are gone. Workout history, manual entries and workouts imported from a data source stay. What the SDK still asks for is notifications, the camera for the nutrition photo scan, and Apple Health or Health Connect when the user connects one. A Rolla device paired under an earlier configuration is no longer connected or synced, and the headless band calls answer `.noBandPaired`.
 
-With only one of the two set, Bluetooth stays in use, for the Rolla device or for a heart rate monitor during a workout.
+With only one of the two set, Bluetooth stays in use, for the Rolla device or for a heart rate monitor during a workout. Keep at least one other data source offered: if `disabledDataSources` hides every source your platform supports, the SDK keeps the Rolla device available (see [Data Source Configuration](#data-source-configuration)) and Bluetooth stays in use.
 
-Leave `location` and `bluetooth-central` out of `UIBackgroundModes`. Keep the Bluetooth, location and motion purpose strings in `Info.plist`: the SDK's Bluetooth and location code is still part of your binary, and App Store Connect rejects an upload that links those frameworks without them. They are never shown to the user.
+Leave `location` and `bluetooth-central` out of `UIBackgroundModes`. Keep the Bluetooth, location and motion purpose strings in `Info.plist`: the SDK's Bluetooth, location and motion code is still part of your binary, and App Store Connect rejects an upload that links those frameworks without them. They are never shown to the user.
 
-From 0.2.4 the Bluetooth permission prompt appears when the SDK is initialized, no longer when your app launches, and an app with both values set never shows it.
+Live Activities run only during a recorded workout, so the widget extension and its setup ([Live Activities](09-live-activities.md)) are not needed either.
+
+With both values set the SDK never creates its Bluetooth manager, so iOS never shows the Bluetooth permission prompt. Otherwise the prompt appears when the SDK starts in the engine: on `warmUpEngine()`, the first `show()` or a headless call.
 
 ## Add Button
 
@@ -239,7 +241,7 @@ A hidden source's connect option is suppressed everywhere the user picks a sourc
 
 - **Deny-list semantics.** An empty set (the default) offers every source. Each value present hides that source. This matches `disabledModules`.
 - **Already-connected sources stay visible.** If a user has already connected a source that you later disable, it still appears on the Data Sources screen so they can view or disconnect it — only offering a *new* connection is suppressed.
-- **The band is a safety floor.** At least one source is always connectable. If you disable *every* source, the SDK keeps the Rolla Band available so onboarding never dead-ends.
+- **The band is a safety floor.** At least one source is always connectable. If you disable *every* source, the SDK keeps the Rolla device available so onboarding never dead-ends.
 - **Band-only skips the picker.** If the Rolla Band is the only source left enabled, there is no data-source selection screen — onboarding takes the user straight to the band pairing screen (the gate becomes band pairing instead of source choosing), and the Data Sources entry is hidden from the Options sheet. Band status and unpairing remain available from the band button on the Home screen.
 
 ### RollaDataSource

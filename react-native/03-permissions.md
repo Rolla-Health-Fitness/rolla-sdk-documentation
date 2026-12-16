@@ -102,7 +102,7 @@ Without it the SDK runs, but every map stays blank — see [Android Permissions 
 
 ### AndroidManifest.xml
 
-> **No Rolla device and no workout recording?** From 0.2.4 the SDK can run without Bluetooth and location, and your app can remove those declarations from its merged manifest. See [Running without Bluetooth and location](05-configuration.md#running-without-bluetooth-and-location).
+> **No Rolla device and no workout recording?** From 0.2.4 the SDK can run without Bluetooth and location, and your app can remove those declarations from its merged manifest. See [Running Without Bluetooth and Location](05-configuration.md#running-without-bluetooth-and-location).
 
 The native `com.rolla.sdk:android_release` AAR declares the Bluetooth, location, activity-recognition, foreground-service, notification and boot permissions it needs, and the manifest merger pulls them into your app. A few things are still yours to declare, because Google reviews the **merged** manifest under your app's identity:
 
@@ -194,7 +194,7 @@ The SDK creates its notification channels itself, with brand-neutral names that 
 
 ## Runtime Prompts
 
-Runtime permission prompts — the Bluetooth, location, motion, camera and Health Connect dialogs — are driven by the SDK from its own UI when the user reaches the feature that needs them. Your React Native code calls no permission API. The exception is the headless methods: because there is no SDK UI to prompt from, a missing permission makes them resolve with a typed reason (`bluetoothPermissionRequired`, `healthConnectPermissionRequired`, …), or report a single sync stream as `permissionRequired`, instead of prompting — see [API Reference → Headless Methods](08-api-reference.md#headless-methods).
+Runtime permission prompts — the Bluetooth, location, motion, camera and Health Connect dialogs — are driven by the SDK from its own UI when the user reaches the feature that needs them. Your React Native code calls no permission API. The exception on iOS is Bluetooth: its prompt appears when the SDK starts in the engine (`warmUpEngine()`, the first `show()` or a headless call), unless both `'activityTracking'` and `'band'` are disabled. The exception is the headless methods: because there is no SDK UI to prompt from, a missing permission makes them resolve with a typed reason (`bluetoothPermissionRequired`, `healthConnectPermissionRequired`, …), or report a single sync stream as `permissionRequired`, instead of prompting — see [API Reference → Headless Methods](08-api-reference.md#headless-methods).
 
 ---
 
