@@ -42,7 +42,7 @@ rolla.show(activity)
 | Method | Description |
 |--------|-------------|
 | <code>warmUpEngine(context,&nbsp;callback?)</code> | Start and configure the engine ahead of time, without any UI — see [Headless Methods](#warmupengine) |
-| <code>syncHealthData(context,&nbsp;includeSamples&nbsp;=&nbsp;false,&nbsp;callback)</code> | Headless sync of the user's primary data source — see [Headless Methods](#synchealthdata) |
+| <code>syncHealthData(context,&nbsp;includeSamples&nbsp;=&nbsp;false,&nbsp;requestPermissions&nbsp;=&nbsp;false,&nbsp;callback)</code> | Headless sync of the user's primary data source — see [Headless Methods](#synchealthdata) |
 | <code>getBandBatteryLevel(context,&nbsp;callback)</code> | Headless live battery read from the paired Rolla band — see [Headless Methods](#getbandbatterylevel) |
 | <code>getPairedBandInfo(context,&nbsp;callback)</code> | Headless paired-band query, zero Bluetooth — see [Headless Methods](#getpairedbandinfo) |
 | `getDataSources`, `connectDataSource`, `disconnectDataSource`, `setPrimaryDataSource`, `startHistoricalImport`, `skipHistoricalImport` | Connect data sources and run the historical import from your own screens — see [Data Sources](#data-sources) |
@@ -306,7 +306,7 @@ An activity's `type` is `walk`, `run`, `cycling`, `cardio` or `other`: golf repo
 
 ## Headless Methods
 
-Four methods run **headlessly** — no SDK UI needs to be opened. Each starts the engine automatically on first use. Because there is no UI to prompt from, **your app owns OS permissions**: when one is missing, the methods fail fast with a typed reason instead of prompting.
+Four methods run **headlessly** — no SDK UI needs to be opened. Each starts the engine automatically on first use. Because there is no UI to prompt from, **your app owns OS permissions**: when one is missing, the methods fail fast with a typed reason instead of prompting. From 0.2.4 `syncHealthData` can ask for it itself: see [Asking for a missing permission](#asking-for-a-missing-permission).
 
 ### warmUpEngine
 
@@ -319,7 +319,7 @@ Starts and configures the engine ahead of time so the headless calls — and the
 ### syncHealthData
 
 ```kotlin
-fun syncHealthData(context: Context, includeSamples: Boolean = false, callback: (Result<RollaSyncResult>) -> Unit)
+fun syncHealthData(context: Context, includeSamples: Boolean = false, requestPermissions: Boolean = false, callback: (Result<RollaSyncResult>) -> Unit)
 ```
 
 Runs a full sync of the user's primary data source (band over BLE, or Health Connect) and resolves to a typed `RollaSyncResult` — the call never throws, and the same result is also delivered to `onSyncHealthDataCompleted(rolla, result)`. The result types live in `com.rolla.sdk.wrapper.features.sync`:
@@ -335,6 +335,17 @@ Runs a full sync of the user's primary data source (band over BLE, or Health Con
 | `error` | Set on `FAILURE` and `PARTIAL`. When streams failed, it is the first failed stream's error; each failed stream's own error is in `streamResults` |
 | `syncedData` | Per-stream summary of what was uploaded; pass `includeSamples = true` to also receive raw sample arrays. `null` on `SKIPPED` and `FAILURE`, so a band sync where every stream failed reports no battery level — use [`getBandBatteryLevel`](#getbandbatterylevel) |
 | `streamResults` | One `RollaSyncStreamResult` per stream the sync attempted, in upload order. `stream`: `HEART_RATE`, `HRV`, `STEPS`, `SLEEP`, then `WEIGHT`, `BLOOD_PRESSURE`, `WORKOUTS` for Health Connect. `status`: `UPLOADED` (new data reached the server), `NO_NEW_DATA` (nothing new to upload), `FAILED` (reading or uploading failed), `PERMISSION_REQUIRED` (needs a permission your app has not granted). `error`, on `FAILED` and `PERMISSION_REQUIRED`, says what failed or which permission is missing. Empty when no stream ran — `SKIPPED`, a failure before any stream started, Garmin/Oura refreshes |
+
+#### Asking for a missing permission
+
+By default a sync only checks permissions: when the one its source needs is missing, it ends as `SKIPPED` with `HEALTH_CONNECT_PERMISSION_REQUIRED` or `BLUETOOTH_PERMISSION_REQUIRED`. With `requestPermissions = true` and the activity on screen as `context`, the SDK asks the member for that permission first (Health Connect's permission screen, or the Bluetooth dialog for a Rolla band) and syncs once it is granted. A member who declines gets the same `SKIPPED` reason, and so does one who has declined often enough that Android no longer shows the dialog, so keep a way to send them to the system settings.
+
+```kotlin
+// From the activity the member is looking at.
+rolla.syncHealthData(activity, requestPermissions = true) { result -> /* ... */ }
+```
+
+The prompt runs in a transparent activity of the SDK, the same one `connectDataSource` uses; the sync itself stays off screen. With a context that is not an activity, or once that activity has left the screen, nothing is asked. Leave the option off for a sync started in the background, for example from WorkManager: no prompt can show there. A Bluetooth radio that is switched off is not a permission and still ends as `BLUETOOTH_UNAVAILABLE`. On Android 11 and older a Rolla band also needs location access, which this does not ask for. Java callers pass `requestPermissions` as the third argument, before the callback. The option covers the access the source cannot sync without; a single stream reported as `PERMISSION_REQUIRED` in `streamResults` is still yours to request. Available from 0.2.4.
 
 **Reading `streamResults`.** A `PERMISSION_REQUIRED` stream does not change the outcome: a sync whose other streams uploaded or had no new data is still `SUCCESS`. The SDK cannot prompt during a sync, so request the permission from your app and the stream syncs from then on — Health Connect workouts need Health Connect's past-data permission (`READ_HEALTH_DATA_HISTORY`). A `FAILED` stream is retried on every sync — one that fails for the same reason each time stays `FAILED` until the cause is fixed — and can still have uploaded part of its data: Health Connect steps upload day by day and workouts one at a time, and the accepted part is in `syncedData`. `error` is diagnostic text, not stable — don't parse it. Later versions may add values to `RollaSyncStream` and `RollaSyncStreamStatus`, so keep an `else` branch when switching over them.
 
