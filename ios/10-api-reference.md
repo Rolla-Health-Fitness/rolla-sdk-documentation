@@ -275,7 +275,7 @@ Fourteen delegate methods push SDK events to your app, so you never have to poll
 
 | Event | Method | Fires when |
 |-------|--------|-----------|
-| Headless&nbsp;sync&nbsp;completed | `rollaDidCompleteHealthDataSync(_:result:)` | A headless [`syncHealthData`](#synchealthdata) reaches a terminal outcome — with the same `RollaSyncResult` the completion handler receives |
+| Headless&nbsp;sync&nbsp;completed | `rollaDidCompleteHealthDataSync(_:result:)` | A headless [`syncHealthData`](#synchealthdata) reaches a terminal outcome — with the same `RollaSyncResult` the completion handler receives. Also fires for each [background Apple Health sync](06-apple-health.md#background-sync) |
 | UI&nbsp;sync&nbsp;completed | `rollaDidCompleteUISync(_:result:)` | A sync completes inside the SDK UI (auto-sync on open, return from background, manual refresh) |
 
 **`syncedData` on UI syncs.** On a successful or partial band / Apple Health / Health Connect UI sync, `RollaSyncResult.syncedData` carries the same per-stream summary as the headless result (samples never included). It is `nil` when there is nothing attributable to report — failures, Garmin/Oura content-only refreshes, syncs that recorded nothing, or overlapping syncs — never wrong or double-reported data.
@@ -378,6 +378,10 @@ rolla.syncHealthData { result in
 #### Sleep samples
 
 With `includeSamples: true`, `syncedData.samples.sleep` holds one `RollaSyncedSleepSample` per sleep block: `startTime` and `endTime` are epoch milliseconds, and `stage` is one of `awake`, `light`, `deep`, `rem` or `sleeping`. `sleeping`, new in 0.2.3, is sleep the source recorded without stages. `stage` is a `String`, so treat a value you do not know like `sleeping`.
+
+#### Apple Health in the background
+
+From 0.2.4, with the HealthKit Background Delivery entitlement, the latest `Rolla` instance runs this same sync whenever iOS wakes your app for new Apple Health data, and reports it through `rollaDidCompleteHealthDataSync(_:result:)`. There is nothing to call, but the signed-in user's instance must exist when the wake arrives: create it in `application(_:didFinishLaunchingWithOptions:)`. See [Apple Health → Background Sync](06-apple-health.md#background-sync).
 
 ### getBandBatteryLevel
 

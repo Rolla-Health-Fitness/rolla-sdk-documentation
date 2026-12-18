@@ -306,7 +306,7 @@ Fourteen events push SDK happenings to your app, so you never have to poll. Two 
 
 | Event | Payload | Fires when |
 |-------|---------|-----------|
-| `onSyncHealthDataCompleted` | [`RollaSyncResult`](#rollasyncresult) | A headless [`syncHealthData()`](#synchealthdata) reaches a terminal outcome — with the same result the promise resolves with |
+| `onSyncHealthDataCompleted` | [`RollaSyncResult`](#rollasyncresult) | A headless [`syncHealthData()`](#synchealthdata) reaches a terminal outcome — with the same result the promise resolves with. On iOS it also fires for each [background Apple Health sync](#apple-health-in-the-background) |
 | `onUiSyncCompleted` | [`RollaSyncResult`](#rollasyncresult) | A sync completes inside the SDK UI (auto-sync on open, return from background, manual refresh) |
 
 **`syncedData` on UI syncs.** On a successful or partial band / Apple Health / Health Connect UI sync, `syncedData` carries the same per-stream summary as the headless result (samples never included). It is omitted when there is nothing attributable to report — failures, Garmin/Oura content-only refreshes, syncs that recorded nothing, or overlapping syncs — never wrong or double-reported data.
@@ -413,6 +413,24 @@ for (const entry of result.streamResults) {
   if (entry.status === 'failed') console.warn(`${entry.stream} failed: ${entry.error}`);
 }
 ```
+
+### Apple Health in the background
+
+Available from 0.2.4, iOS only, and optional. With the HealthKit Background Delivery entitlement ([Permissions & Entitlements → Entitlements](03-permissions.md#entitlements)), iOS wakes your app when a watch or another app saves data to Apple Health, and the SDK runs the same sync as `syncHealthData()` with no UI, so a finished workout reaches Rolla without the user opening your app. Without the entitlement nothing changes.
+
+There is no method for it. The SDK syncs with the configuration of the latest call that took one, so one thing is yours: when iOS has to launch your app for a wake, no screen is shown, so pass the signed-in user's configuration as your JavaScript starts, not only from a screen:
+
+```ts
+// index.js, before AppRegistry.registerComponent
+const session = sessionStore.readSync();           // your own signed-in check
+if (Platform.OS === 'ios' && session) {
+  Rolla.warmUpEngine(makeRollaConfig(session)).catch(() => {});
+}
+```
+
+A wake that finds no configuration within 25 seconds is dropped, and its data is read by the next sync. The result arrives in [`onSyncHealthDataCompleted`](#sync-events) when a listener is subscribed.
+
+The SDK turns the delivery on while Apple Health is the user's primary data source and off when that changes or the user logs out. Wakes that arrive while your app is on screen are ignored, as the SDK syncs there anyway. iOS decides the timing: workouts, sleep, weight and blood pressure usually arrive within minutes, steps at most hourly, with heart rate, HRV and resting heart rate read on every wake. Nothing is delivered while the phone is locked, since Health data cannot be read then. The next sync reads whatever a wake missed. Health Connect has no counterpart: Android does not notify apps of new Health Connect data.
 
 ### getBandBatteryLevel
 

@@ -72,6 +72,7 @@ For the rationale behind every key, in wording you can lift into your privacy po
 One capability lives in your app target's `.entitlements` file, not in `Info.plist` — a fresh React Native template does not have it:
 
 - **HealthKit** — required for Apple Health. Add the capability in Xcode (Signing & Capabilities → + Capability → HealthKit); it writes `com.apple.developer.healthkit` and the empty `com.apple.developer.healthkit.access` array. The App ID must have HealthKit enabled on your Apple Developer account.
+- **HealthKit Background Delivery** — optional, from 0.2.4: tick Background Delivery under the HealthKit capability (`com.apple.developer.healthkit.background-delivery`) to have Apple Health sync while your app is in the background. See [API Reference → Apple Health in the background](08-api-reference.md#apple-health-in-the-background).
 
 Bluetooth needs no entitlement: the `bluetooth-central` entry in `UIBackgroundModes` above is what keeps the band connected in the background. Exact keys and steps: [iOS Permissions & Entitlements → Configure Entitlements](../ios/03-permissions-and-entitlements.md#configure-entitlements). Apple Health needs no code on your side — the SDK reads the 15 HealthKit types listed in [iOS Apple Health Integration](../ios/06-apple-health.md) and prompts the user from its own UI.
 

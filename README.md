@@ -139,6 +139,7 @@ Feature support across the four integration paths. The Flutter package embeds th
 | Headless&nbsp;Methods | Yes | Yes | Yes | Yes | `warmUpEngine`, `syncHealthData`, `getBandBatteryLevel`, `getPairedBandInfo` — no SDK UI needed; in Flutter, `initializeWithToken` takes the place of `warmUpEngine` |
 | Host&nbsp;Event&nbsp;Callbacks | Yes | Yes | **No** | Yes | 14 observational delegate/listener callbacks (events in React Native): activity lifecycle, band pairing & connection, sync results, goals, profile, data source connects and historical import progress; not in Flutter, except those last two, which are the `dataSourceConnectFinished` and `historicalImportProgress` streams — see [Data Sources](flutter/07-api-reference.md#data-sources) and [Not Available in Flutter](flutter/07-api-reference.md#not-available-in-flutter) |
 | Apple&nbsp;Health&nbsp;(HealthKit) | Yes | **No** | Yes&nbsp;(iOS) | Yes&nbsp;(iOS) | 15 data types, read-only |
+| Apple&nbsp;Health&nbsp;Background&nbsp;Sync | Yes | **No** | Yes&nbsp;(iOS) | Yes&nbsp;(iOS) | Optional, from 0.2.4: with the HealthKit Background Delivery entitlement, new Apple Health data is uploaded without the user opening the app; Health Connect has no counterpart |
 | Health&nbsp;Connect | No | Yes | Yes&nbsp;(Android) | Yes&nbsp;(Android) | Host app declares the manifest entries |
 | Live&nbsp;Activities&nbsp;(Lock&nbsp;Screen&nbsp;/&nbsp;Dynamic&nbsp;Island) | Yes | **No** | Yes&nbsp;(iOS) | Yes&nbsp;(iOS) | Requires iOS 16.1+ and a widget extension in your iOS project |
 | Bluetooth&nbsp;Band&nbsp;Sync | Yes | Yes | Yes | Yes | Background mode on iOS; foreground service on Android |
@@ -165,6 +166,7 @@ Flutter and React Native apps build their iOS and Android projects with the same
 |---------|----------------|----------|
 | Core SDK | iOS 15.0 / API 26 | Both |
 | Apple Health | iOS 15.0 | iOS only |
+| Apple Health Background Sync | iOS 15.0 | iOS only |
 | Health Connect | API 26 | Android only |
 | Running Speed | iOS 16.0 | iOS only |
 | **Live Activities** | **iOS 16.1** | **iOS only** |

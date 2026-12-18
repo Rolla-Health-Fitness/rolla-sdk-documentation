@@ -236,6 +236,27 @@ for (final entry in result.streamResults) {
 }
 ```
 
+### Apple Health in the background
+
+Available from 0.2.4, iOS only, and optional. With the HealthKit Background Delivery entitlement ([Permissions & Entitlements → Entitlements](03-permissions.md#entitlements)), iOS wakes your app when a watch or another app saves data to Apple Health, and the SDK runs the same sync as `syncHealthData()` with no UI, so a finished workout reaches Rolla without the user opening your app. Without the entitlement nothing changes.
+
+There is nothing to call. One thing is yours: when iOS has to launch your app for a wake, no frame is drawn and no widget is built, so `RollaSDK.initializeWithToken` must run from `main()` for a signed-in user, not only from a widget:
+
+```dart
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final session = await sessionStore.read();       // your own signed-in check
+  if (session != null) {
+    await RollaSDK.initializeWithToken(/* the same arguments as on screen */);
+  }
+  runApp(const MyApp());
+}
+```
+
+A wake that finds no session within 25 seconds is dropped, and its data is read by the next sync.
+
+The SDK turns the delivery on while Apple Health is the user's primary data source and off when that changes or the user logs out. Wakes that arrive while your app is on screen are ignored, as the SDK syncs there anyway. iOS decides the timing: workouts, sleep, weight and blood pressure usually arrive within minutes, steps at most hourly, with heart rate, HRV and resting heart rate read on every wake. Nothing is delivered while the phone is locked, since Health data cannot be read then. The next sync reads whatever a wake missed. The result of a background sync is not delivered to Dart. Health Connect has no counterpart: Android does not notify apps of new Health Connect data.
+
 ### `getBandBatteryLevel`
 
 ```dart
@@ -657,7 +678,7 @@ class TokenRefreshResult {
 
 ### `RollaDisabledModule`
 
-`weight`, `bloodPressure`, `leaderboards`, `insights`, `nutrition`, `groupActivities`, `referrals`, `activityTracking`, `notifications` (the last two new in 0.2.4: an exhaustive `switch` needs the cases, or a `default` branch). See [Configuration → Module configuration](05-configuration.md#module-configuration).
+`weight`, `bloodPressure`, `leaderboards`, `insights`, `nutrition`, `groupActivities`, `referrals`, `activityTracking`, `notifications` (the last two new in 0.2.4: an exhaustive `switch` needs the cases, or a `default` branch; `toModuleType()` now returns a nullable type, `null` for `notifications`). See [Configuration → Module configuration](05-configuration.md#module-configuration).
 
 ### `RollaDataSource`
 
