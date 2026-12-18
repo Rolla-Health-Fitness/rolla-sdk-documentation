@@ -37,7 +37,7 @@ Overriding the Kotlin or Gradle plugin versions at the root `build.gradle` does 
   "dependencies": {
     "react": "19.1.0",                          // exact — NOT "^19.1.0"
     "react-native": "0.80.3",
-    "@rolla-health/react-native-sdk": "0.2.3"   // exact — see Versioning
+    "@rolla-health/react-native-sdk": "0.2.4"   // exact — see Versioning
   }
 }
 ```
@@ -50,16 +50,17 @@ The package is released in lockstep with the native SDK: every official SDK rele
 
 | `@rolla-health/react-native-sdk` | Native SDK it links | Notes |
 |----------------------------------|---------------------|-------|
-| **`0.2.3`** (current) | **`0.2.3`** | No new JavaScript API; synced sleep samples can carry `'sleeping'`, and Android hosts can declare the optional Health Connect resting heart rate permission; see [API Reference → Sleep samples](08-api-reference.md#sleep-samples) and [Permissions](03-permissions.md#androidmanifestxml) |
+| **`0.2.4`** (current) | **`0.2.4`** | Adds Apple Health background sync, the `'activityTracking'` and `'notifications'` disabled modules and `requestPermissions` on `syncHealthData`; see [API Reference → Apple Health in the background](08-api-reference.md#apple-health-in-the-background) |
+| `0.2.3` | `0.2.3` | No new JavaScript API; synced sleep samples can carry `'sleeping'`, and Android hosts can declare the optional Health Connect resting heart rate permission; see [API Reference → Sleep samples](08-api-reference.md#sleep-samples) and [Permissions](03-permissions.md#androidmanifestxml) |
 | `0.2.2` | `0.2.2` | Adds the Activities screen and detail pages to open (`openActivityReview`, `openMetricDetail`, `openScoreDetail`) and the data-source calls for your own screens; see [API Reference](08-api-reference.md) |
 | `0.2.1` | `0.2.1` | Adds `showAddButton` and the `'referrals'` module value; see [Configuration](05-configuration.md) |
 | `0.2.0` | `0.2.0` | The complete JavaScript surface of the 0.2.0 SDK |
 | `0.1.16` | `0.1.15` | The one React Native-only release: it completed the JavaScript surface of the 0.1.15 SDK. There is no native 0.1.16 |
 | `0.1.15` | `0.1.15` | First lockstep release; presentation and token API only |
 
-- **Pin the exact version** (`"0.2.3"`, not `"^0.2.3"`). The wrapper's podspec and `build.gradle` pin iOS pod `RollaSDK` and Android `com.rolla.sdk:android_release` exactly in turn — you do not declare these yourself. If your Podfile or Gradle files pin a conflicting version, the build fails fast; that is intentional.
+- **Pin the exact version** (`"0.2.4"`, not `"^0.2.4"`). The wrapper's podspec and `build.gradle` pin iOS pod `RollaSDK` and Android `com.rolla.sdk:android_release` exactly in turn — you do not declare these yourself. If your Podfile or Gradle files pin a conflicting version, the build fails fast; that is intentional.
 - **Upgrading is one number:** bump the package, run `cd ios && pod install` and `cd android && ./gradlew --refresh-dependencies` (see [Installation → Verify the integration](02-installation.md#7-verify-the-integration)), rebuild.
-- **`Rolla.getNativeSdkVersion()`** resolves with the linked native version — `'0.2.3'` for package `0.2.3`.
+- **`Rolla.getNativeSdkVersion()`** resolves with the linked native version — `'0.2.4'` for package `0.2.4`.
 - The native SDK's [iOS](../ios/README.md) and [Android](../android/README.md) guides apply to React Native hosts one-to-one for everything inside the native projects. This guide links to the exact native section rather than repeating it.
 
 ## SDK Binary Size
