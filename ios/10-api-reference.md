@@ -381,7 +381,7 @@ With `includeSamples: true`, `syncedData.samples.sleep` holds one `RollaSyncedSl
 
 #### Apple Health in the background
 
-From 0.2.4, with the HealthKit Background Delivery entitlement, the latest `Rolla` instance runs this same sync whenever iOS wakes your app for new Apple Health data, and reports it through `rollaDidCompleteHealthDataSync(_:result:)`. There is nothing to call, but the signed-in user's instance must exist when the wake arrives: create it in `application(_:didFinishLaunchingWithOptions:)`. See [Apple Health → Background Sync](06-apple-health.md#background-sync).
+From 0.2.4, with the HealthKit Background Delivery entitlement, the latest `Rolla` instance runs this same sync whenever iOS wakes your app for new Apple Health data, and reports it through `rollaDidCompleteHealthDataSync(_:result:)`. There is nothing to call, but the signed-in user's instance must exist when the wake arrives: create it in `application(_:didFinishLaunchingWithOptions:)` and keep a strong reference to it. See [Apple Health → Background Sync](06-apple-health.md#background-sync).
 
 ### getBandBatteryLevel
 

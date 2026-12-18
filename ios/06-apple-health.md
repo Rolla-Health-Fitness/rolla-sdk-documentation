@@ -47,7 +47,7 @@ Available from 0.2.4, and optional. With the HealthKit Background Delivery entit
 
 **Setup.** Add the Background Delivery option of the HealthKit capability (see [Permissions & Entitlements](03-permissions-and-entitlements.md#healthkit-background-delivery-optional)). No extra entry in `UIBackgroundModes` is needed.
 
-**Code.** There is nothing to call. Every `Rolla` instance you create registers for the wakes, and the latest one runs the sync; the result arrives in [`rollaDidCompleteHealthDataSync(_:result:)`](10-api-reference.md#sync-events). One thing is yours: when iOS has to launch your app for a wake, no screen is shown, so create the signed-in user's `Rolla` instance in `application(_:didFinishLaunchingWithOptions:)`, not only when a screen appears:
+**Code.** There is nothing to call. Every `Rolla` instance you create registers for the wakes, and the latest one runs the sync; the result arrives in [`rollaDidCompleteHealthDataSync(_:result:)`](10-api-reference.md#sync-events). Keep a strong reference to that instance for as long as the user is signed in: once it is released the SDK still syncs while its engine runs, but no delegate hears the result, and a wake that launches your app finds nothing to sync with. One thing is yours: when iOS has to launch your app for a wake, no screen is shown, so create the signed-in user's `Rolla` instance in `application(_:didFinishLaunchingWithOptions:)`, not only when a screen appears:
 
 ```swift
 func application(_ application: UIApplication,
