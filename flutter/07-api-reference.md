@@ -1,6 +1,6 @@
 # API Reference
 
-The public Dart surface of `rolla_sdk` 0.2.3. Everything below is exported from the package root:
+The public Dart surface of `rolla_sdk` 0.2.4. Everything below is exported from the package root:
 
 ```dart
 import 'package:rolla_sdk/rolla_sdk.dart';
@@ -64,7 +64,7 @@ static Future<void> initializeWithToken({
 |--------|-------------|
 | <code>static&nbsp;Future&lt;RollaOpenScreenStatus&gt;&nbsp;openScreen(RollaScreen&nbsp;screen)</code> | Open the SDK UI directly on a specific screen — see [Host-driven navigation](#host-driven-navigation) |
 | `openActivityReview`, `openMetricDetail`, `openScoreDetail` | Open a workout's review, a metric's or a score's detail page directly — see [Detail pages](#detail-pages) |
-| <code>static&nbsp;Future&lt;RollaSyncResult&gt;&nbsp;syncHealthData({bool&nbsp;includeSamples&nbsp;=&nbsp;false})</code> | Headless sync of the user's primary data source — see [`syncHealthData`](#synchealthdata) |
+| <code>static&nbsp;Future&lt;RollaSyncResult&gt;&nbsp;syncHealthData({bool&nbsp;includeSamples&nbsp;=&nbsp;false,&nbsp;bool&nbsp;requestPermissions&nbsp;=&nbsp;false})</code> | Headless sync of the user's primary data source — see [`syncHealthData`](#synchealthdata) |
 | <code>static&nbsp;Future&lt;BandBatteryResult&gt;&nbsp;getBandBatteryLevel()</code> | Headless live battery read from the paired Rolla Band — see [`getBandBatteryLevel`](#getbandbatterylevel) |
 | <code>static&nbsp;Future&lt;PairedBandResult&gt;&nbsp;getPairedBandInfo()</code> | Headless paired-band query, zero Bluetooth — see [`getPairedBandInfo`](#getpairedbandinfo) |
 | `getDataSources`, `connectDataSource`, `disconnectDataSource`, `setPrimaryDataSource`, `startHistoricalImport`, `skipHistoricalImport`, `dataSourceConnectFinished`, `historicalImportProgress` | Connect data sources and run the historical import from your own screens — see [Data sources](#data-sources) |
@@ -183,12 +183,12 @@ A screen target is routed through `openScreen` under the hood, so it is subject 
 
 ## Headless Calls
 
-Three methods run **headlessly** — no `RollaSdkHome` needs to be on screen, only `initializeWithToken` must have completed (before that, `getBandBatteryLevel` reports `noBandPaired`, `getPairedBandInfo` reports `unknown` and `syncHealthData` is `skipped` with `notInitialized` — check your own init state first). Because there is no SDK UI to prompt from, **your app owns OS permissions**: when one is missing, the methods return a typed reason instead of prompting; the one prompt the SDK does raise is the notification permission, at `initializeWithToken`. They never throw; a transport failure is reported in the result.
+Three methods run **headlessly** — no `RollaSdkHome` needs to be on screen, only `initializeWithToken` must have completed (before that, `getBandBatteryLevel` reports `noBandPaired`, `getPairedBandInfo` reports `unknown` and `syncHealthData` is `skipped` with `notInitialized` — check your own init state first). Because there is no SDK UI to prompt from, **your app owns OS permissions**: when one is missing, the methods return a typed reason instead of prompting, unless you call `syncHealthData` with [`requestPermissions`](#asking-for-a-missing-permission); the one prompt the SDK raises unasked is the notification permission, at `initializeWithToken`. They never throw; a transport failure is reported in the result.
 
 ### `syncHealthData`
 
 ```dart
-static Future<RollaSyncResult> syncHealthData({bool includeSamples = false})
+static Future<RollaSyncResult> syncHealthData({bool includeSamples = false, bool requestPermissions = false})
 ```
 
 Runs a full sync of the user's primary data source (band over BLE, Apple Health, or Health Connect) and returns a typed [`RollaSyncResult`](#rollasyncresult):
@@ -204,6 +204,17 @@ Runs a full sync of the user's primary data source (band over BLE, Apple Health,
 | `error` | A `Failure` with a `message`, set on `failure` and `partial`. When streams failed, it is the first failed stream's error; each failed stream's own error is in `streamResults` |
 | `syncedData` | Per-stream summary of what was uploaded; pass `includeSamples: true` to also receive the raw sample lists. `null` on `skipped` and `failure`, so a band sync where every stream failed reports no battery level — use [`getBandBatteryLevel`](#getbandbatterylevel) |
 | `streamResults` | One `RollaSyncStreamResult` per stream the sync attempted, in upload order. `stream`: `heartRate`, `hrv`, `steps`, `sleep`, then `weight`, `bloodPressure`, `workouts` for Apple Health and Health Connect. `status`: `uploaded` (new data reached the server), `noNewData` (nothing new to upload), `failed` (reading or uploading failed), `permissionRequired` (needs a permission your app has not granted). `error`, a `Failure` on `failed` and `permissionRequired`, says what failed or which permission is missing. Empty when no stream ran — `skipped`, a failure before any stream started, Garmin/Oura refreshes |
+
+#### Asking for a missing permission
+
+By default a sync only checks permissions: when the one its source needs is missing, it ends as `skipped` with `healthConnectPermissionRequired`, `appleHealthPermissionRequired` or `bluetoothPermissionRequired`. With `requestPermissions: true` the SDK asks the member for that permission first (Health Connect's permission screen, Apple Health's sheet, or the Android Bluetooth dialog for a Rolla device) and syncs once it is granted. A member who declines Health Connect or Bluetooth gets the same `skipped` reason, and so does one who has declined often enough that Android no longer shows the dialog, so keep a way to send them to the system settings. Apple Health is the exception: Apple hides whether the member allowed reading, so after its sheet the sync runs either way and a member who allowed nothing gets a sync with no new data.
+
+```dart
+// From a screen the member is looking at, for example your home page.
+final result = await RollaSDK.syncHealthData(requestPermissions: true);
+```
+
+Leave it off for a sync started in the background: no prompt can show there. A Bluetooth radio that is switched off is not a permission and still ends as `bluetoothUnavailable`. On Android 11 and older a Rolla device also needs location access, which this does not ask for. The option covers the access the source cannot sync without; a single stream reported as `permissionRequired` in `streamResults` is still yours to request. Available from 0.2.4.
 
 **Reading `streamResults`.** A `permissionRequired` stream does not change the outcome: a sync whose other streams uploaded or had no new data is still `success`. The SDK cannot prompt during a sync, so request the permission from your app and the stream syncs from then on. HealthKit hides read denials, so a type whose read access is withheld reports `noNewData`, not `permissionRequired`. A `failed` stream is retried on every sync — one that fails for the same reason each time stays `failed` until the cause is fixed — and can still have uploaded part of its data: Health Connect steps upload day by day and workouts one at a time, and the accepted part is in `syncedData`. `error.message` is diagnostic text, not stable — don't parse it. Later versions may add values to `RollaSyncStream` and `RollaSyncStreamStatus`, so keep a `default` branch when switching over them.
 
@@ -224,6 +235,27 @@ for (final entry in result.streamResults) {
   }
 }
 ```
+
+### Apple Health in the background
+
+Available from 0.2.4, iOS only, and optional. With the HealthKit Background Delivery entitlement ([Permissions & Entitlements → Entitlements](03-permissions.md#entitlements)), iOS wakes your app when a watch or another app saves data to Apple Health, and the SDK runs the same sync as `syncHealthData()` with no UI, so a finished workout reaches Rolla without the user opening your app. Without the entitlement nothing changes.
+
+There is nothing to call. One thing is yours: when iOS has to launch your app for a wake, no frame is drawn and no widget is built, so `RollaSDK.initializeWithToken` must run from `main()` for a signed-in user, not only from a widget:
+
+```dart
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final session = await sessionStore.read();       // your own signed-in check
+  if (session != null) {
+    await RollaSDK.initializeWithToken(/* the same arguments as on screen */);
+  }
+  runApp(const MyApp());
+}
+```
+
+A wake that finds no session within 25 seconds is dropped, and its data is read by the next sync.
+
+The SDK turns the delivery on while Apple Health is the user's primary data source and off when that changes or the user logs out. Wakes that arrive while your app is on screen are ignored, as the SDK syncs there anyway. iOS decides the timing: workouts, sleep, weight and blood pressure usually arrive within minutes, steps at most hourly, with heart rate, HRV and resting heart rate read on every wake. Nothing is delivered while the phone is locked, since Health data cannot be read then. The next sync reads whatever a wake missed. The result of a background sync is not delivered to Dart. Health Connect has no counterpart: Android does not notify apps of new Health Connect data.
 
 ### `getBandBatteryLevel`
 
@@ -315,7 +347,7 @@ switch (connect.outcome) {
 - **Health Connect not installed.** `isAvailable` is `true` for Health Connect on Android even when Health Connect is not installed; the connect then answers `notAvailable`.
 - **Disconnecting the primary source.** The first other connected Garmin, Oura, Apple Health or Health Connect source becomes primary; a Rolla device is never promoted. If that step fails the disconnect still reports success, so read `getDataSources` again after a disconnect. A disconnect while that source's import runs is refused at once with `alreadyInProgress`.
 - **A sign-in the system interrupted.** If the system closes your app while the Garmin or Oura sign-in is open (Android does under memory pressure), the `connectDataSource` future never completes. The next time `initializeWithToken` runs for the same user, within an hour, the SDK finishes that connect: `connected` when Rolla's backend has the source (made primary if the call asked for it), otherwise `cancelled`. The result goes to `dataSourceConnectFinished` only, once.
-- **A refused Health Connect permission** completes with `permissionDenied`. After repeated refusals Android stops showing the permission screen, and the connect completes with the same `permissionDenied` at once. Either way the SDK cannot ask again: send the user to Health Connect's settings yourself, then connect again. The connect also asks for the activity recognition and location permissions; refusing either is `permissionDenied` too.
+- **A refused Health Connect permission** completes with `permissionDenied`. After repeated refusals Android stops showing the permission screen, and the connect completes with the same `permissionDenied` at once. Either way the SDK cannot ask again: send the user to Health Connect's settings yourself, then connect again.
 - **Apple Health permissions.** HealthKit does not tell apps whether the user refused read access, so an Apple Health connect completes with `connected` even when the user turned every type off; its data then does not arrive. Apple Health never answers `permissionDenied`.
 - **Disconnecting Apple Health or Health Connect** removes the connection at Rolla only; the system permissions stay granted. `getDataSources` shows Rolla's record of the connection, not the system permission state.
 - **The Rolla device** is not in `sources`; see the [note above](#data-sources). `primarySource` can still be `RollaDataSource.band` for a user who paired a device in the SDK UI.
@@ -574,7 +606,7 @@ One step on `historicalImportProgress`, and the result of `startHistoricalImport
 | `unsupportedSource` | The Rolla device is not supported in a custom data sources UI; pairing it stays in the SDK UI | Do not offer the device in your screens |
 | `sourceDisabled` | The source is in `disabledDataSources` | Do not offer it |
 | `notAvailable` | The source does not exist here (Apple Health on Android, Health Connect on iOS or not installed, no HealthKit) | Hide the source, or point the user to Health Connect on Google Play |
-| `permissionDenied` | Health Connect: the user refused the permissions, or Android no longer shows the permission screen after repeated refusals (also a refused activity recognition or location permission). Never on Apple Health | Send the user to Health Connect's settings (or your app's settings), then connect again |
+| `permissionDenied` | Health Connect: the user refused the permissions, or Android no longer shows the permission screen after repeated refusals. Never on Apple Health | Send the user to Health Connect's settings (or your app's settings), then connect again |
 | `providerError` | Garmin or Oura refused or failed the sign-in | Let the user try again; contact Rolla if it persists |
 | `invalidRequest` | The Garmin or Oura sign-in link expired or was refused before the user finished | Start the connect again |
 | `providerCredentialsInvalid` | The Garmin or Oura app Rolla set up for your partner account cannot be used right now | Do not offer a retry: a retry does not help until Rolla has fixed it. Contact Rolla |
@@ -646,7 +678,7 @@ class TokenRefreshResult {
 
 ### `RollaDisabledModule`
 
-`weight`, `bloodPressure`, `leaderboards`, `insights`, `nutrition`, `groupActivities`, `referrals` (new in 0.2.1: an exhaustive `switch` needs the case, or a `default` branch). See [Configuration → Module configuration](05-configuration.md#module-configuration).
+`weight`, `bloodPressure`, `leaderboards`, `insights`, `nutrition`, `groupActivities`, `referrals`, `activityTracking`, `notifications` (the last two new in 0.2.4: an exhaustive `switch` needs the cases, or a `default` branch; `toModuleType()` now returns a nullable type, `null` for `notifications`). See [Configuration → Module configuration](05-configuration.md#module-configuration).
 
 ### `RollaDataSource`
 
@@ -786,7 +818,7 @@ class RollaBandInfo {
 
 ## Not Available in Flutter
 
-The native wrappers expose a few things the Dart package does not. These remain native-only in 0.2.3:
+The native wrappers expose a few things the Dart package does not. These remain native-only in 0.2.4:
 
 - **Host event callbacks** (`rollaDidCompleteActivity`, `onBandPaired`, `onUiSyncCompleted`, …): there is no event-listener API. In Flutter you observe the SDK lifecycle through the callbacks you pass to `initializeWithToken` (`onLogout`, `onSessionExpired`, `onRequestDismiss`, `onTokenExpired`) and the typed results of the headless calls; a historical import reports its steps on [`RollaSDK.historicalImportProgress`](#data-sources), and a data-source connect its result on [`RollaSDK.dataSourceConnectFinished`](#data-sources).
 - **The primary-source-changed event** (`rollaDidChangePrimarySource` / `onPrimarySourceChanged`): there is no stream for it. Read `primarySource` from [`RollaSDK.getDataSources`](#data-sources) instead (see [Keeping your screen current](#keeping-your-screen-current)).

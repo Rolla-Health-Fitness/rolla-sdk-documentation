@@ -97,6 +97,7 @@ Without it, an Xcode 27 build stops at launch — see [Troubleshooting](08-troub
 One capability lives in `ios/Runner/Runner.entitlements`, not in `Info.plist` — a fresh Flutter scaffold does not have it:
 
 - **HealthKit** — required for Apple Health. Add the capability in Xcode (Runner target → Signing & Capabilities → + Capability → HealthKit); it writes `com.apple.developer.healthkit` and the empty `com.apple.developer.healthkit.access` array. The App ID must have HealthKit enabled on your Apple Developer account.
+- **HealthKit Background Delivery** — optional, from 0.2.4: tick Background Delivery under the HealthKit capability (`com.apple.developer.healthkit.background-delivery`) to have Apple Health sync while your app is in the background. It needs `initializeWithToken` called from `main()`; see [API Reference → Apple Health in the background](07-api-reference.md#apple-health-in-the-background).
 
 Bluetooth needs no entitlement: the `bluetooth-central` entry in `UIBackgroundModes` above is what keeps the band connected in the background. Exact keys and steps: [iOS Permissions & Entitlements → Configure Entitlements](../ios/03-permissions-and-entitlements.md#configure-entitlements). Apple Health needs no code on your side — the SDK reads the 15 HealthKit types listed in [iOS Apple Health Integration](../ios/06-apple-health.md) and prompts the user from its own UI.
 
@@ -157,6 +158,8 @@ Route maps need the Mapbox public token in `android/app/src/main/res/values/stri
 Without it the SDK runs, but every map stays blank — see [Android Permissions → Mapbox Token](../android/03-permissions.md#mapbox-token).
 
 ### AndroidManifest.xml
+
+> **No Rolla device and no workout recording?** From 0.2.4 the SDK can run without Bluetooth and location, and your app can remove those declarations from its merged manifest. See [Running without Bluetooth and location](05-configuration.md#running-without-bluetooth-and-location).
 
 The package's own Android manifest declares the Bluetooth (including `BLUETOOTH_ADVERTISE`), location, activity-recognition, foreground-service, notification and boot permissions the SDK needs, and the manifest merger pulls them into your app — you do not declare those. A few things are still yours to declare, because Google reviews the **merged** manifest under your app's identity:
 
@@ -264,7 +267,7 @@ The SDK creates its notification channels itself, with brand-neutral names that 
 
 ## Runtime Prompts
 
-Runtime permission prompts — the Bluetooth, location, motion, camera, HealthKit and Health Connect dialogs — are driven by the SDK from its own UI when the user reaches the feature that needs them. Your Dart code calls no permission API. One prompt comes earlier: `initializeWithToken` requests the notification permission (Android 13+ `POST_NOTIFICATIONS`; iOS alert, badge and sound) the first time it runs, so call it at a point where that prompt makes sense, or request the permission yourself beforehand. The exception is the headless calls: because there is no SDK UI to prompt from, a missing permission makes them return a typed reason (`bluetoothPermissionRequired`, `healthConnectPermissionRequired`, …) instead of prompting — request the permission first, for example with [`permission_handler`](https://pub.dev/packages/permission_handler). See [API Reference → Headless Calls](07-api-reference.md#headless-calls).
+Runtime permission prompts — the Bluetooth, location, motion, camera, HealthKit and Health Connect dialogs — are driven by the SDK from its own UI when the user reaches the feature that needs them. Your Dart code calls no permission API. One prompt comes earlier: `initializeWithToken` requests the notification permission (Android 13+ `POST_NOTIFICATIONS`; iOS alert, badge and sound) the first time it runs, so call it at a point where that prompt makes sense, or request the permission yourself beforehand. On iOS the Bluetooth prompt also comes at `initializeWithToken` (before 0.2.4, at app launch), unless both `activityTracking` and the `band` data source are disabled. The exception is the headless calls: because there is no SDK UI to prompt from, a missing permission makes them return a typed reason (`bluetoothPermissionRequired`, `healthConnectPermissionRequired`, …) instead of prompting — request the permission first, for example with [`permission_handler`](https://pub.dev/packages/permission_handler). From 0.2.4 `syncHealthData(requestPermissions: true)` asks for the one its source is missing itself. See [API Reference → Headless Calls](07-api-reference.md#headless-calls).
 
 ---
 

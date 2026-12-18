@@ -138,6 +138,8 @@ const configuration: RollaConfiguration = {
 | `'nutrition'` | The Nutrition module (the Nutrition screen, the Meal quick action, the Home screen's Nutrition entry, and the `'nutrition'` screen of `openScreen()`) |
 | `'groupActivities'` | Group sessions (creating or joining a group from the activity setup, following the participants live, and Live Sharing) |
 | `'referrals'` | The Referral page (the user's invite code and how many people joined with it) |
+| `'activityTracking'` | Live workout recording, and with it heart rate monitors and group sessions. Workout history, manual entries and workouts imported from a data source stay. See [Running Without Bluetooth and Location](#running-without-bluetooth-and-location) |
+| `'notifications'` | The SDK's own notifications (the inactivity reminder, the device battery warning, the access reminder and the missing background location alert) and the permission request for them. See [Running Without Notifications](#running-without-notifications) |
 
 Leaderboards let users compare their Health Score or Active Points against other users in your tenant over weekly and monthly periods, with join/leave controls per challenge type. Disable the module to hide competitive rankings everywhere in the SDK UI.
 
@@ -157,11 +159,102 @@ Live Sharing lets a user turn on a link for their workout and send it to people,
 
 The Referral page shows the user's invite code with copy and share, and how many people joined with it. Referrals are off for every partner until Rolla turns them on, so the page appears only where the backend offers it to the account; pass `'referrals'` in `disabledModules` to hide it regardless.
 
+**New values in 0.2.4.** `RollaDisabledModule` gains `'activityTracking'` and `'notifications'`. Code that only passes values in keeps compiling, and so does a `switch` with a `default` branch; code that is exhaustive over the union needs the new values.
+
 **New value in 0.2.1.** `RollaDisabledModule` gains `'referrals'`. Code that only passes values in keeps compiling, and so does a `switch` with a `default` branch; code that is exhaustive over the union needs the new value.
 
 **New values in 0.2.0.** `RollaDisabledModule` gains `'nutrition'` and `'groupActivities'`, and `RollaScreen` gains `'nutrition'`. Code that only passes these values in keeps compiling, and so does a `switch` with a `default` branch. Code that is exhaustive over either union — a `switch` with no `default` that must return from every case, a check against `never`, or a `Record<RollaDisabledModule, …>` — reports the new values as missing until you add them.
 
 Additional modules will become disable-able in future releases. If there is a module you need to hide that isn't listed yet, contact Rolla during onboarding and we will prioritize adding it to `RollaDisabledModule`.
+
+## Running Without Bluetooth and Location
+
+Available from 0.2.4. An app that offers neither the Rolla device nor workout recording (its users connect Garmin, Oura, Apple Health or Health Connect) switches both off:
+
+```ts
+const configuration: RollaConfiguration = {
+  token,
+  partnerId,
+  disabledModules: ['activityTracking'],
+  disabledDataSources: ['band'],
+};
+```
+
+With both set the SDK never asks for Bluetooth, location or motion access: there is no pairing and no workout recording, and the permission screens and Settings rows for them are gone. Workout history, manual entries and workouts imported from a data source stay. What the SDK still asks for is notifications (unless you [turn them off](#running-without-notifications)), the camera for the nutrition photo scan, and Apple Health or Health Connect when the user connects one. A Rolla device paired under an earlier configuration is no longer connected or synced, and the headless band calls answer `'noBandPaired'`.
+
+With only one of the two set, Bluetooth stays in use, for the Rolla device or for a heart rate monitor during a workout. Keep at least one other data source offered: if `disabledDataSources` hides every source your platform supports, the SDK keeps the Rolla device available (see [Data Source Configuration](#data-source-configuration)) and Bluetooth stays in use.
+
+### Android
+
+The SDK's manifest still merges its Bluetooth, location, activity-recognition and foreground-service declarations into your app, and only your app's manifest can remove them. Add this to `android/app/src/main/AndroidManifest.xml` (with `xmlns:tools="http://schemas.android.com/tools"` on `<manifest>`); your Play Console listing then needs no location or foreground-service declaration for the SDK:
+
+```xml
+<uses-permission android:name="android.permission.BLUETOOTH" tools:node="remove" />
+<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" tools:node="remove" />
+<uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" tools:node="remove" />
+<uses-permission android:name="android.permission.BLUETOOTH_SCAN" tools:node="remove" />
+<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" tools:node="remove" />
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+<uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
+<uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" tools:node="remove" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" tools:node="remove" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" tools:node="remove" />
+
+<application>
+    <service android:name="com.rolla.sdk.location.LocationService" tools:node="remove" />
+    <service android:name="com.rolla.sdk.ble.BleForegroundService" tools:node="remove" />
+    <service android:name="com.rolla.sdk.dfu.DfuService" tools:node="remove" />
+</application>
+```
+
+Remove them only with both values set: with one of the two, the SDK still uses Bluetooth and needs every declaration.
+
+### iOS
+
+Leave `location` and `bluetooth-central` out of `UIBackgroundModes`. Keep the Bluetooth, location and motion purpose strings in `Info.plist`: the SDK's Bluetooth, location and motion code is still part of your binary, and App Store Connect rejects an upload that links those frameworks without them. They are never shown to the user.
+
+Live Activities run only during a recorded workout, so the widget extension and its setup ([Live Activities](../ios/09-live-activities.md)) are not needed either.
+
+With both values set the SDK never creates its Bluetooth manager, so iOS never shows the Bluetooth permission prompt. Otherwise the prompt appears when the SDK starts in the engine: on `warmUpEngine()`, the first `show()` or a headless call.
+
+## Running Without Notifications
+
+Available from 0.2.4. An app that sends its own notifications, or wants none from the SDK, switches the SDK's off:
+
+```ts
+const config: RollaConfiguration = {
+  // ...
+  disabledModules: ['notifications'],
+};
+```
+
+The SDK then never asks for the notification permission and posts and schedules nothing: no inactivity reminder, no device battery warning, no access reminder, no missing background location alert. Reminders it scheduled before the value was set are cancelled at the next app launch.
+
+The ongoing Android notification of a running workout is not affected: Android requires it of a foreground service. The SDK no longer asks for the permission that shows it on Android 13 and later, so an app that keeps workout recording asks for `POST_NOTIFICATIONS` itself.
+
+### Android
+
+The SDK's manifest still merges its notification declarations into your app. Remove the scheduling ones in `android/app/src/main/AndroidManifest.xml` (with `xmlns:tools="http://schemas.android.com/tools"` on `<manifest>`), unless something else in your app starts at boot:
+
+```xml
+<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
+
+<application>
+    <receiver android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" tools:node="remove" />
+    <receiver android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver" tools:node="remove" />
+</application>
+```
+
+An app that also disables workout recording (`activityTracking`) and posts no notification of its own can remove the permission as well:
+
+```xml
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
+```
+
+### iOS
+
+Nothing to declare or remove. The Live Activity of a running workout is not a notification and stays.
 
 ## Add Button
 
@@ -207,7 +300,7 @@ A hidden source's connect option is suppressed everywhere the user picks a sourc
 
 - **Deny-list semantics.** An empty array (the default) offers every source. Each value present hides that source. This matches `disabledModules`.
 - **Already-connected sources stay visible.** If a user has already connected a source that you later disable, it still appears on the Data Sources screen so they can view or disconnect it — only offering a *new* connection is suppressed.
-- **The band is a safety floor.** At least one source is always connectable. If you disable *every* source, the SDK keeps the Rolla Band available so onboarding never dead-ends.
+- **The band is a safety floor.** At least one source is always connectable. If you disable *every* source, the SDK keeps the Rolla device available so onboarding never dead-ends.
 - **Band-only skips the picker.** If the Rolla Band is the only source left enabled, there is no data-source selection screen — onboarding takes the user straight to the band pairing screen, and the Data Sources entry is hidden from the Options sheet. Band status and unpairing remain available from the band button on the Home screen.
 
 ### RollaDataSource

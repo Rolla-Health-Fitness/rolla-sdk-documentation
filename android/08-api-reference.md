@@ -42,7 +42,7 @@ rolla.show(activity)
 | Method | Description |
 |--------|-------------|
 | <code>warmUpEngine(context,&nbsp;callback?)</code> | Start and configure the engine ahead of time, without any UI — see [Headless Methods](#warmupengine) |
-| <code>syncHealthData(context,&nbsp;includeSamples&nbsp;=&nbsp;false,&nbsp;callback)</code> | Headless sync of the user's primary data source — see [Headless Methods](#synchealthdata) |
+| <code>syncHealthData(context,&nbsp;includeSamples&nbsp;=&nbsp;false,&nbsp;requestPermissions&nbsp;=&nbsp;false,&nbsp;callback)</code> | Headless sync of the user's primary data source — see [Headless Methods](#synchealthdata) |
 | <code>getBandBatteryLevel(context,&nbsp;callback)</code> | Headless live battery read from the paired Rolla band — see [Headless Methods](#getbandbatterylevel) |
 | <code>getPairedBandInfo(context,&nbsp;callback)</code> | Headless paired-band query, zero Bluetooth — see [Headless Methods](#getpairedbandinfo) |
 | `getDataSources`, `connectDataSource`, `disconnectDataSource`, `setPrimaryDataSource`, `startHistoricalImport`, `skipHistoricalImport` | Connect data sources and run the historical import from your own screens — see [Data Sources](#data-sources) |
@@ -306,7 +306,7 @@ An activity's `type` is `walk`, `run`, `cycling`, `cardio` or `other`: golf repo
 
 ## Headless Methods
 
-Four methods run **headlessly** — no SDK UI needs to be opened. Each starts the engine automatically on first use. Because there is no UI to prompt from, **your app owns OS permissions**: when one is missing, the methods fail fast with a typed reason instead of prompting.
+Four methods run **headlessly** — no SDK UI needs to be opened. Each starts the engine automatically on first use. Because there is no UI to prompt from, **your app owns OS permissions**: when one is missing, the methods fail fast with a typed reason instead of prompting. From 0.2.4 `syncHealthData` can ask for it itself: see [Asking for a missing permission](#asking-for-a-missing-permission).
 
 ### warmUpEngine
 
@@ -319,7 +319,7 @@ Starts and configures the engine ahead of time so the headless calls — and the
 ### syncHealthData
 
 ```kotlin
-fun syncHealthData(context: Context, includeSamples: Boolean = false, callback: (Result<RollaSyncResult>) -> Unit)
+fun syncHealthData(context: Context, includeSamples: Boolean = false, requestPermissions: Boolean = false, callback: (Result<RollaSyncResult>) -> Unit)
 ```
 
 Runs a full sync of the user's primary data source (band over BLE, or Health Connect) and resolves to a typed `RollaSyncResult` — the call never throws, and the same result is also delivered to `onSyncHealthDataCompleted(rolla, result)`. The result types live in `com.rolla.sdk.wrapper.features.sync`:
@@ -336,7 +336,18 @@ Runs a full sync of the user's primary data source (band over BLE, or Health Con
 | `syncedData` | Per-stream summary of what was uploaded; pass `includeSamples = true` to also receive raw sample arrays. `null` on `SKIPPED` and `FAILURE`, so a band sync where every stream failed reports no battery level — use [`getBandBatteryLevel`](#getbandbatterylevel) |
 | `streamResults` | One `RollaSyncStreamResult` per stream the sync attempted, in upload order. `stream`: `HEART_RATE`, `HRV`, `STEPS`, `SLEEP`, then `WEIGHT`, `BLOOD_PRESSURE`, `WORKOUTS` for Health Connect. `status`: `UPLOADED` (new data reached the server), `NO_NEW_DATA` (nothing new to upload), `FAILED` (reading or uploading failed), `PERMISSION_REQUIRED` (needs a permission your app has not granted). `error`, on `FAILED` and `PERMISSION_REQUIRED`, says what failed or which permission is missing. Empty when no stream ran — `SKIPPED`, a failure before any stream started, Garmin/Oura refreshes |
 
-**Reading `streamResults`.** A `PERMISSION_REQUIRED` stream does not change the outcome: a sync whose other streams uploaded or had no new data is still `SUCCESS`. The SDK cannot prompt during a sync, so request the permission from your app and the stream syncs from then on — Health Connect workouts need Activity Recognition, Location and Health Connect's past-data permission (`READ_HEALTH_DATA_HISTORY`). A `FAILED` stream is retried on every sync — one that fails for the same reason each time stays `FAILED` until the cause is fixed — and can still have uploaded part of its data: Health Connect steps upload day by day and workouts one at a time, and the accepted part is in `syncedData`. `error` is diagnostic text, not stable — don't parse it. Later versions may add values to `RollaSyncStream` and `RollaSyncStreamStatus`, so keep an `else` branch when switching over them.
+#### Asking for a missing permission
+
+By default a sync only checks permissions: when the one its source needs is missing, it ends as `SKIPPED` with `HEALTH_CONNECT_PERMISSION_REQUIRED` or `BLUETOOTH_PERMISSION_REQUIRED`. With `requestPermissions = true` and the activity on screen as `context`, the SDK asks the member for that permission first (Health Connect's permission screen, or the Bluetooth dialog for a Rolla band) and syncs once it is granted. A member who declines gets the same `SKIPPED` reason, and so does one who has declined often enough that Android no longer shows the dialog, so keep a way to send them to the system settings.
+
+```kotlin
+// From the activity the member is looking at.
+rolla.syncHealthData(activity, requestPermissions = true) { result -> /* ... */ }
+```
+
+The prompt runs in a transparent activity of the SDK, the same one `connectDataSource` uses; the sync itself stays off screen. Java callers: `requestPermissions` is a new argument between `includeSamples` and the callback from 0.2.4, so an existing Java call no longer compiles until it passes one; `false` keeps the earlier behavior. Kotlin calls that use the trailing lambda are unaffected. With a context that is not an activity, or once that activity has left the screen, nothing is asked. Leave the option off for a sync started in the background, for example from WorkManager: no prompt can show there. A Bluetooth radio that is switched off is not a permission and still ends as `BLUETOOTH_UNAVAILABLE`. On Android 11 and older a Rolla band also needs location access, which this does not ask for. Java callers pass `requestPermissions` as the third argument, before the callback. The option covers the access the source cannot sync without; a single stream reported as `PERMISSION_REQUIRED` in `streamResults` is still yours to request. Available from 0.2.4.
+
+**Reading `streamResults`.** A `PERMISSION_REQUIRED` stream does not change the outcome: a sync whose other streams uploaded or had no new data is still `SUCCESS`. The SDK cannot prompt during a sync, so request the permission from your app and the stream syncs from then on — Health Connect workouts need Health Connect's past-data permission (`READ_HEALTH_DATA_HISTORY`). A `FAILED` stream is retried on every sync — one that fails for the same reason each time stays `FAILED` until the cause is fixed — and can still have uploaded part of its data: Health Connect steps upload day by day and workouts one at a time, and the accepted part is in `syncedData`. `error` is diagnostic text, not stable — don't parse it. Later versions may add values to `RollaSyncStream` and `RollaSyncStreamStatus`, so keep an `else` branch when switching over them.
 
 ```kotlin
 rolla.syncHealthData(context) { result ->
@@ -445,7 +456,7 @@ The Health Connect permission screen and the in-app Garmin / Oura sign-in need a
 - **Health Connect not installed.** `isAvailable` is `true` for Health Connect even when Health Connect is not installed on the device; the connect then answers `NOT_AVAILABLE`.
 - **Disconnecting the primary source.** The first other connected Garmin, Oura or Health Connect source becomes primary; a Rolla device is never promoted. If that step fails the disconnect still reports success, so read `getDataSources` again after a disconnect. A disconnect while that source's import runs is refused at once with `ALREADY_IN_PROGRESS`.
 - **A sign-in the system interrupted.** If Android closes your app while the Garmin or Oura sign-in is open (for example under memory pressure), the `connectDataSource` callback never comes. The next time the SDK starts for the same user, within an hour, it finishes that connect: `CONNECTED` when Rolla's backend has the source (made primary if the call asked for it), otherwise `CANCELLED`. The result goes to `onDataSourceConnectFinished` only, once.
-- **A refused Health Connect permission** answers `PERMISSION_DENIED`. After repeated refusals Android stops showing the permission screen, and the connect answers the same `PERMISSION_DENIED` at once. Either way the SDK cannot ask again: send the user to Health Connect's settings yourself (for example with the `HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS` intent), then connect again. The connect also asks for the activity recognition and location permissions; refusing either answers `PERMISSION_DENIED` too.
+- **A refused Health Connect permission** answers `PERMISSION_DENIED`. After repeated refusals Android stops showing the permission screen, and the connect answers the same `PERMISSION_DENIED` at once. Either way the SDK cannot ask again: send the user to Health Connect's settings yourself (for example with the `HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS` intent), then connect again.
 - **Disconnecting Health Connect** removes the connection at Rolla only; the Health Connect permissions stay granted. `getDataSources` shows Rolla's record of the connection, not the system permission state.
 - **The Rolla device** is not in `sources`; see the [note above](#data-sources). `primarySource` can still be `BAND` for a user who paired a device in the SDK UI.
 
@@ -718,7 +729,7 @@ The answer of `startHistoricalImport` (the terminal step) and the payload of `on
 | `UNSUPPORTED_SOURCE` | `BAND`: the Rolla device is not supported in a custom data sources UI; pairing it stays in the SDK UI | Do not offer the device in your screens |
 | `SOURCE_DISABLED` | The source is in `disabledDataSources` | Do not offer it |
 | `NOT_AVAILABLE` | The source does not exist here (`APPLE_HEALTH` on Android, or Health Connect not installed) | Hide the source, or point the user to Health Connect on Google Play |
-| `PERMISSION_DENIED` | The user refused the Health Connect permissions or closed the permission screen, or Android no longer shows the permission screen after repeated refusals (also a refused activity recognition or location permission) | Send the user to Health Connect's settings (or your app's settings), then connect again |
+| `PERMISSION_DENIED` | The user refused the Health Connect permissions or closed the permission screen, or Android no longer shows the permission screen after repeated refusals | Send the user to Health Connect's settings (or your app's settings), then connect again |
 | `PROVIDER_ERROR` | Garmin or Oura refused or failed the sign-in | Let the user try again; contact Rolla if it persists |
 | `INVALID_REQUEST` | The Garmin or Oura sign-in link expired or was refused before the user finished | Start the connect again |
 | `PROVIDER_CREDENTIALS_INVALID` | The Garmin or Oura app Rolla set up for your partner account cannot be used right now | Do not offer a retry: a retry does not help until Rolla has fixed it. Contact Rolla |

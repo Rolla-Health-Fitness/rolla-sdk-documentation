@@ -41,9 +41,28 @@ The SDK reads the following 15 HealthKit data types:
 
 Apple Health support is built in and always available. The SDK gracefully handles devices without HealthKit support (e.g. iPads without the Health app) — on those devices, Apple Health features simply won't appear.
 
-## No Background Delivery
+## Background Sync
 
-Apple Health data is read on-demand, not via background delivery in the current SDK implementation. No additional background modes are required beyond what is already configured (location + bluetooth-central).
+Available from 0.2.4, and optional. With the HealthKit Background Delivery entitlement, iOS wakes your app when a watch or another app saves data to Apple Health, and the SDK runs the same sync as [`syncHealthData`](10-api-reference.md#synchealthdata) with no UI, so a finished workout reaches Rolla without the user opening your app. Without the entitlement nothing changes: Apple Health is read when the SDK is opened or when your app calls `syncHealthData`.
+
+**Setup.** Add the Background Delivery option of the HealthKit capability (see [Permissions & Entitlements](03-permissions-and-entitlements.md#healthkit-background-delivery-optional)). No extra entry in `UIBackgroundModes` is needed.
+
+**Code.** There is nothing to call. Every `Rolla` instance you create registers for the wakes, and the latest one runs the sync; the result arrives in [`rollaDidCompleteHealthDataSync(_:result:)`](10-api-reference.md#sync-events). Keep a strong reference to that instance for as long as the user is signed in: once it is released the SDK still syncs while its engine runs, but no delegate hears the result, and a wake that launches your app finds nothing to sync with. One thing is yours: when iOS has to launch your app for a wake, no screen is shown, so create the signed-in user's `Rolla` instance in `application(_:didFinishLaunchingWithOptions:)`, not only when a screen appears:
+
+```swift
+func application(_ application: UIApplication,
+                 didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    if let session = SessionStore.current {          // your own signed-in check
+        rolla = Rolla(configuration: makeRollaConfiguration(for: session))
+        rolla?.delegate = self
+    }
+    return true
+}
+```
+
+A wake that finds no instance within 25 seconds is dropped, and its data is read by the next sync.
+
+**Behavior.** The SDK turns the delivery on while Apple Health is the user's primary data source and off when that changes or the user logs out. Wakes that arrive while your app is on screen are ignored, as the SDK syncs there anyway. iOS decides the timing: workouts, sleep, weight and blood pressure usually arrive within minutes, steps at most hourly, with heart rate, HRV and resting heart rate read on every wake. Nothing is delivered while the phone is locked, since Health data cannot be read then. The next sync reads whatever a wake missed.
 
 ---
 

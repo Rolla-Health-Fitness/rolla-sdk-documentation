@@ -72,6 +72,7 @@ For the rationale behind every key, in wording you can lift into your privacy po
 One capability lives in your app target's `.entitlements` file, not in `Info.plist` — a fresh React Native template does not have it:
 
 - **HealthKit** — required for Apple Health. Add the capability in Xcode (Signing & Capabilities → + Capability → HealthKit); it writes `com.apple.developer.healthkit` and the empty `com.apple.developer.healthkit.access` array. The App ID must have HealthKit enabled on your Apple Developer account.
+- **HealthKit Background Delivery** — optional, from 0.2.4: tick Background Delivery under the HealthKit capability (`com.apple.developer.healthkit.background-delivery`) to have Apple Health sync while your app is in the background. See [API Reference → Apple Health in the background](08-api-reference.md#apple-health-in-the-background).
 
 Bluetooth needs no entitlement: the `bluetooth-central` entry in `UIBackgroundModes` above is what keeps the band connected in the background. Exact keys and steps: [iOS Permissions & Entitlements → Configure Entitlements](../ios/03-permissions-and-entitlements.md#configure-entitlements). Apple Health needs no code on your side — the SDK reads the 15 HealthKit types listed in [iOS Apple Health Integration](../ios/06-apple-health.md) and prompts the user from its own UI.
 
@@ -101,6 +102,8 @@ Route maps need the Mapbox public token in `android/app/src/main/res/values/stri
 Without it the SDK runs, but every map stays blank — see [Android Permissions → Mapbox Token](../android/03-permissions.md#mapbox-token).
 
 ### AndroidManifest.xml
+
+> **No Rolla device and no workout recording?** From 0.2.4 the SDK can run without Bluetooth and location, and your app can remove those declarations from its merged manifest. See [Running Without Bluetooth and Location](05-configuration.md#running-without-bluetooth-and-location).
 
 The native `com.rolla.sdk:android_release` AAR declares the Bluetooth, location, activity-recognition, foreground-service, notification and boot permissions it needs, and the manifest merger pulls them into your app. A few things are still yours to declare, because Google reviews the **merged** manifest under your app's identity:
 
@@ -192,7 +195,7 @@ The SDK creates its notification channels itself, with brand-neutral names that 
 
 ## Runtime Prompts
 
-Runtime permission prompts — the Bluetooth, location, motion, camera and Health Connect dialogs — are driven by the SDK from its own UI when the user reaches the feature that needs them. Your React Native code calls no permission API. The exception is the headless methods: because there is no SDK UI to prompt from, a missing permission makes them resolve with a typed reason (`bluetoothPermissionRequired`, `healthConnectPermissionRequired`, …), or report a single sync stream as `permissionRequired`, instead of prompting — see [API Reference → Headless Methods](08-api-reference.md#headless-methods).
+Runtime permission prompts — the Bluetooth, location, motion, camera and Health Connect dialogs — are driven by the SDK from its own UI when the user reaches the feature that needs them. Your React Native code calls no permission API. The exception on iOS is Bluetooth: its prompt appears when the SDK starts in the engine (`warmUpEngine()`, the first `show()` or a headless call), unless both `'activityTracking'` and `'band'` are disabled. The exception is the headless methods: because there is no SDK UI to prompt from, a missing permission makes them resolve with a typed reason (`bluetoothPermissionRequired`, `healthConnectPermissionRequired`, …), or report a single sync stream as `permissionRequired`, instead of prompting, unless `syncHealthData` runs with `requestPermissions` (from 0.2.4) — see [API Reference → Headless Methods](08-api-reference.md#headless-methods).
 
 ---
 

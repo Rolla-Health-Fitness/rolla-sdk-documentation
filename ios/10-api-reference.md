@@ -41,7 +41,7 @@ rolla.show(from: self)
 | Method | Description |
 |--------|-------------|
 | `warmUpEngine(completion:)` | Start and configure the engine ahead of time, without any UI — see [Headless Methods](#warmupengine) |
-| `syncHealthData(includeSamples:completion:)` | Headless sync of the user's primary data source — see [Headless Methods](#synchealthdata) |
+| `syncHealthData(includeSamples:requestPermissions:completion:)` | Headless sync of the user's primary data source — see [Headless Methods](#synchealthdata) |
 | `getBandBatteryLevel(completion:)` | Headless live battery read from the paired Rolla band — see [Headless Methods](#getbandbatterylevel) |
 | `getPairedBandInfo(completion:)` | Headless paired-band query, zero Bluetooth — see [Headless Methods](#getpairedbandinfo) |
 | `getDataSources(completion:)`, `connectDataSource(_:setAsPrimary:completion:)`, `disconnectDataSource`, `setPrimaryDataSource`, `startHistoricalImport`, `skipHistoricalImport` | Connect data sources and run the historical import from your own screens — see [Data Sources](#data-sources) |
@@ -275,7 +275,7 @@ Fourteen delegate methods push SDK events to your app, so you never have to poll
 
 | Event | Method | Fires when |
 |-------|--------|-----------|
-| Headless&nbsp;sync&nbsp;completed | `rollaDidCompleteHealthDataSync(_:result:)` | A headless [`syncHealthData`](#synchealthdata) reaches a terminal outcome — with the same `RollaSyncResult` the completion handler receives |
+| Headless&nbsp;sync&nbsp;completed | `rollaDidCompleteHealthDataSync(_:result:)` | A headless [`syncHealthData`](#synchealthdata) reaches a terminal outcome — with the same `RollaSyncResult` the completion handler receives. Also fires for each [background Apple Health sync](06-apple-health.md#background-sync) |
 | UI&nbsp;sync&nbsp;completed | `rollaDidCompleteUISync(_:result:)` | A sync completes inside the SDK UI (auto-sync on open, return from background, manual refresh) |
 
 **`syncedData` on UI syncs.** On a successful or partial band / Apple Health / Health Connect UI sync, `RollaSyncResult.syncedData` carries the same per-stream summary as the headless result (samples never included). It is `nil` when there is nothing attributable to report — failures, Garmin/Oura content-only refreshes, syncs that recorded nothing, or overlapping syncs — never wrong or double-reported data.
@@ -322,7 +322,7 @@ An activity's `type` is `walk`, `run`, `cycling`, `cardio` or `other`: golf repo
 
 ## Headless Methods
 
-Four methods run **headlessly** — no SDK UI needs to be opened. Each starts the engine automatically on first use. Because there is no UI to prompt from, **your app owns OS permissions**: when one is missing, the methods fail fast with a typed reason instead of prompting.
+Four methods run **headlessly** — no SDK UI needs to be opened. Each starts the engine automatically on first use. Because there is no UI to prompt from, **your app owns OS permissions**: when one is missing, the methods fail fast with a typed reason instead of prompting. From 0.2.4 `syncHealthData` can ask for it itself: see [Asking for a missing permission](#asking-for-a-missing-permission).
 
 ### warmUpEngine
 
@@ -335,7 +335,7 @@ Starts and configures the engine ahead of time so the headless calls — and the
 ### syncHealthData
 
 ```swift
-func syncHealthData(includeSamples: Bool = false, completion: @escaping (Result<RollaSyncResult, RollaError>) -> Void)
+func syncHealthData(includeSamples: Bool = false, requestPermissions: Bool = false, completion: @escaping (Result<RollaSyncResult, RollaError>) -> Void)
 ```
 
 Runs a full sync of the user's primary data source (band over BLE, or Apple Health) and resolves to a typed `RollaSyncResult` — the call never throws, and the same result is also delivered to `rollaDidCompleteHealthDataSync(_:result:)`:
@@ -352,6 +352,17 @@ Runs a full sync of the user's primary data source (band over BLE, or Apple Heal
 | `syncedData` | Per-stream summary of what was uploaded; pass `includeSamples: true` to also receive raw sample arrays. `nil` on `skipped` and `failure`, so a band sync where every stream failed reports no battery level — use [`getBandBatteryLevel`](#getbandbatterylevel) |
 | `streamResults` | One `RollaSyncStreamResult` per stream the sync attempted, in upload order. `stream`: `heartRate`, `hrv`, `steps`, `sleep`, then `weight`, `bloodPressure`, `workouts` for Apple Health. `status`: `uploaded` (new data reached the server), `noNewData` (nothing new to upload), `failed` (reading or uploading failed), `permissionRequired` (needs a permission your app has not granted). `error`, on `failed` and `permissionRequired`, says what failed or which permission is missing. Empty when no stream ran — `skipped`, a failure before any stream started, Garmin/Oura refreshes |
 
+#### Asking for a missing permission
+
+By default a sync only checks permissions: with Apple Health as the primary source and its read access never asked for, it ends as `skipped` with `appleHealthPermissionRequired`. With `requestPermissions: true` the SDK presents Apple's Health access sheet first and syncs once the member answers. Apple shows that sheet once per set of data types, and hides whether the member allowed reading, so a member who turned everything off gets a sync with no new data, not a skip.
+
+```swift
+// From a screen the member is looking at.
+rolla.syncHealthData(requestPermissions: true) { result in /* ... */ }
+```
+
+Leave it off for a sync started in the background: the sheet cannot be presented there. The Bluetooth prompt for a Rolla band is not part of this; iOS shows it when the SDK is initialized. Available from 0.2.4.
+
 **Reading `streamResults`.** A `permissionRequired` stream does not change the outcome: a sync whose other streams uploaded or had no new data is still `success`. The SDK cannot prompt during a sync, so request the permission from your app and the stream syncs from then on. HealthKit hides read denials, so a type whose read access is withheld reports `noNewData`, not `permissionRequired`. A `failed` stream is retried on every sync — one that fails for the same reason each time stays `failed` until the cause is fixed — and can still have uploaded part of its data: workouts upload one at a time, and the accepted part is in `syncedData`. `error` is diagnostic text, not stable — don't parse it. Later versions may add cases to `RollaSyncStream` and `RollaSyncStreamStatus`, so end a `switch` over them with `@unknown default`.
 
 ```swift
@@ -367,6 +378,10 @@ rolla.syncHealthData { result in
 #### Sleep samples
 
 With `includeSamples: true`, `syncedData.samples.sleep` holds one `RollaSyncedSleepSample` per sleep block: `startTime` and `endTime` are epoch milliseconds, and `stage` is one of `awake`, `light`, `deep`, `rem` or `sleeping`. `sleeping`, new in 0.2.3, is sleep the source recorded without stages. `stage` is a `String`, so treat a value you do not know like `sleeping`.
+
+#### Apple Health in the background
+
+From 0.2.4, with the HealthKit Background Delivery entitlement, the latest `Rolla` instance runs this same sync whenever iOS wakes your app for new Apple Health data, and reports it through `rollaDidCompleteHealthDataSync(_:result:)`. There is nothing to call, but the signed-in user's instance must exist when the wake arrives: create it in `application(_:didFinishLaunchingWithOptions:)` and keep a strong reference to it. See [Apple Health → Background Sync](06-apple-health.md#background-sync).
 
 ### getBandBatteryLevel
 

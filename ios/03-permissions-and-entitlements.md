@@ -16,6 +16,8 @@ Add the following permissions to your `Info.plist` file:
 </array>
 ```
 
+> **No Rolla device and no workout recording?** From 0.2.4 leave both modes out; see [Running Without Bluetooth and Location](05-configuration.md#running-without-bluetooth-and-location).
+
 ### Bluetooth Permissions
 
 ```xml
@@ -102,6 +104,17 @@ This adds to the entitlements file:
 
 > **Note:** The HealthKit entitlement requires the app to be registered on an Apple Developer account.
 
+### HealthKit Background Delivery (Optional)
+
+Available from 0.2.4. To have Apple Health sync while your app is in the background, tick **Background Delivery** under the HealthKit capability in Xcode. This adds to the entitlements file:
+
+```xml
+<key>com.apple.developer.healthkit.background-delivery</key>
+<true/>
+```
+
+The App ID needs HealthKit with the Background Delivery option enabled on your Apple Developer account, and provisioning profiles made before that must be regenerated. Without the entitlement the SDK behaves as before. What it does and the one line of code it needs: [Apple Health → Background Sync](06-apple-health.md#background-sync).
+
 ## Permissions Rationale
 
 This section is the partner-facing justification for every permission the SDK requests on iOS. The wording is intended to be lifted into a privacy policy or pasted into the **App Store Connect → App Privacy** form. Permissions are grouped by the user-visible capability they gate.
@@ -119,7 +132,7 @@ This section is the partner-facing justification for every permission the SDK re
 
 | Permission | Required / Optional | Rationale |
 |------------|---------------------|-----------|
-| `NSBluetoothAlwaysUsageDescription` | Required for any band-paired feature | The SDK initializes a `CBCentralManager` to scan for and connect to Rolla fitness bands. iOS 13+ shows the system Bluetooth prompt the moment `CBCentralManager` is allocated. |
+| `NSBluetoothAlwaysUsageDescription` | Required for any band-paired feature | The SDK initializes a `CBCentralManager` to scan for and connect to Rolla fitness bands. iOS 13+ shows the system Bluetooth prompt the moment `CBCentralManager` is allocated: when the SDK starts in the engine, and never when the host disables both `activityTracking` and the `band` data source. |
 | `NSBluetoothPeripheralUsageDescription` | Optional | Legacy iOS-12-and-below companion key. The SDK does not act as a peripheral (no `CBPeripheralManager` allocations), but Apple's static analyzer will warn if only one of the two Bluetooth keys is present, so we recommend declaring it for compatibility with older deployment targets and to silence the warning. |
 
 ### Apple Health
@@ -128,6 +141,7 @@ This section is the partner-facing justification for every permission the SDK re
 |------------|---------------------|-----------|
 | `NSHealthShareUsageDescription` | Optional, strongly recommended | The SDK reads the user's HealthKit data — heart rate, resting heart rate, HRV, steps, distance, calories, sleep, workouts, weight, blood pressure — via `HKHealthStore.requestAuthorization(toShare: [], read: readTypes)` so the Rolla feed reflects every workout the user does, including ones recorded by Apple Watch, Strava, Nike Run Club, etc. Without it, the user only sees workouts recorded inside Rolla. |
 | HealthKit Entitlement | Required if Apple Health is enabled (build-time) | App Store capability that authorizes the HealthKit APIs the SDK uses to read Apple Health data. Configured in `.entitlements`, not `Info.plist`. |
+| HealthKit Background Delivery Entitlement | Optional | Lets iOS wake the app when new data is saved to Apple Health, so the SDK can upload it without the user opening the app. The same data types are read as in the foreground; nothing is written. |
 
 > **Note on `NSHealthUpdateUsageDescription`:** The SDK passes an empty `toShare` array — it does **not** write back to HealthKit. Rolla's own app declares the write key out of caution, but a partner integration whose product does not write to HealthKit can omit it. If you call any HealthKit write API in your own host code, declare it.
 

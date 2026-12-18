@@ -46,7 +46,7 @@ const close = await Rolla.show(configuration);
 | `getPairedBandInfo(config)` | Headless paired-band query, zero Bluetooth — see [Headless Methods](#getpairedbandinfo) |
 | `getDataSources(config)`, `connectDataSource(config, source, options?)`, `disconnectDataSource(config, source)`, `setPrimaryDataSource(config, source)`, `startHistoricalImport(config, source)`, `skipHistoricalImport(config, source)` | Connect data sources and run the historical import from your own screens — see [Data Sources](#data-sources) |
 | `destroyEngine()` | Fully tear down the Flutter engine and free its memory — see [Engine Lifecycle](07-engine-lifecycle.md) |
-| `getNativeSdkVersion()` | The native SDK version this package links (`'0.2.3'` for package `0.2.3`) — see [Prerequisites → Versioning](01-prerequisites.md#versioning) |
+| `getNativeSdkVersion()` | The native SDK version this package links (`'0.2.4'` for package `0.2.4`) — see [Prerequisites → Versioning](01-prerequisites.md#versioning) |
 
 ### Events
 
@@ -306,7 +306,7 @@ Fourteen events push SDK happenings to your app, so you never have to poll. Two 
 
 | Event | Payload | Fires when |
 |-------|---------|-----------|
-| `onSyncHealthDataCompleted` | [`RollaSyncResult`](#rollasyncresult) | A headless [`syncHealthData()`](#synchealthdata) reaches a terminal outcome — with the same result the promise resolves with |
+| `onSyncHealthDataCompleted` | [`RollaSyncResult`](#rollasyncresult) | A headless [`syncHealthData()`](#synchealthdata) reaches a terminal outcome — with the same result the promise resolves with. On iOS it also fires for each [background Apple Health sync](#apple-health-in-the-background) |
 | `onUiSyncCompleted` | [`RollaSyncResult`](#rollasyncresult) | A sync completes inside the SDK UI (auto-sync on open, return from background, manual refresh) |
 
 **`syncedData` on UI syncs.** On a successful or partial band / Apple Health / Health Connect UI sync, `syncedData` carries the same per-stream summary as the headless result (samples never included). It is omitted when there is nothing attributable to report — failures, Garmin/Oura content-only refreshes, syncs that recorded nothing, or overlapping syncs — never wrong or double-reported data.
@@ -353,7 +353,7 @@ An activity's `type` is `'walk'`, `'run'`, `'cycling'`, `'cardio'` or `'other'`:
 
 ## Headless Methods
 
-Four methods run **headlessly** — no SDK UI needs to be opened. Each starts the engine automatically on first use. Because there is no UI to prompt from, **your app owns OS permissions**: when one is missing, the methods resolve with a typed reason instead of prompting. They reject only on a transport failure — the engine not starting, or an SDK `RollaError` (the rejection `code` is the native error code).
+Four methods run **headlessly** — no SDK UI needs to be opened. Each starts the engine automatically on first use. Because there is no UI to prompt from, **your app owns OS permissions**: when one is missing, the methods resolve with a typed reason instead of prompting. From 0.2.4 `syncHealthData` can ask for it itself: see [Asking for a missing permission](#asking-for-a-missing-permission). They reject only on a transport failure — the engine not starting, or an SDK `RollaError` (the rejection `code` is the native error code).
 
 ### warmUpEngine
 
@@ -366,7 +366,7 @@ Starts and configures the engine ahead of time so the headless calls — and the
 ### syncHealthData
 
 ```ts
-Rolla.syncHealthData(config: RollaConfiguration, options?: { includeSamples?: boolean }): Promise<RollaSyncResult>
+Rolla.syncHealthData(config: RollaConfiguration, options?: { includeSamples?: boolean; requestPermissions?: boolean }): Promise<RollaSyncResult>
 ```
 
 Runs a full sync of the user's primary data source (band over BLE, Apple Health, or Health Connect) and resolves with a typed [`RollaSyncResult`](#rollasyncresult) — the same result is also delivered to `onSyncHealthDataCompleted` listeners:
@@ -382,7 +382,18 @@ Runs a full sync of the user's primary data source (band over BLE, Apple Health,
 | `syncedData` | Per-stream summary of what was uploaded; pass `{ includeSamples: true }` to also receive raw sample arrays. Set on `'success'` and `'partial'`; omitted on `'skipped'` and `'failure'`, and on a sync that overlapped another one. A band sync where every stream failed is a `'failure'` and reports no battery level — use [`getBandBatteryLevel()`](#getbandbatterylevel) |
 | `streamResults` | One `RollaSyncStreamResult` per stream the sync attempted, in upload order. `stream`: `'heartRate'`, `'hrv'`, `'steps'`, `'sleep'`, then `'weight'`, `'bloodPressure'`, `'workouts'` for Apple Health and Health Connect. `status`: `'uploaded'` (new data reached the server), `'noNewData'` (nothing new to upload), `'failed'` (reading or uploading failed), `'permissionRequired'` (needs a permission your app has not granted). `error`, on `'failed'` and `'permissionRequired'`, says what failed or which permission is missing. Empty when no stream ran — `'skipped'`, a failure before any stream started, Garmin/Oura refreshes |
 
-**Reading `streamResults`.** A `'permissionRequired'` stream does not change the outcome: a sync whose other streams uploaded or had no new data is still `'success'`. The SDK cannot prompt during a sync, so request the permission from your app and the stream syncs from then on — on Android, Health Connect workouts need Activity Recognition, Location and Health Connect's past-data permission (`READ_HEALTH_DATA_HISTORY`). On iOS, HealthKit hides read denials, so a type whose read access is withheld reports `'noNewData'`, not `'permissionRequired'`. A `'failed'` stream is retried on every sync — one that fails for the same reason each time stays `'failed'` until the cause is fixed — and can still have uploaded part of its data: Health Connect steps upload day by day and workouts upload one at a time, and the accepted part is in `syncedData`. `error` is diagnostic text, not stable — don't parse it. Later versions may add values to `RollaSyncStream` and `RollaSyncStreamStatus`, so keep a `default` branch when switching over them.
+#### Asking for a missing permission
+
+By default a sync only checks permissions: when the one its source needs is missing, it resolves as `'skipped'` with `'healthConnectPermissionRequired'`, `'appleHealthPermissionRequired'` or `'bluetoothPermissionRequired'`. With `requestPermissions: true` the SDK asks the member for that permission first (Health Connect's permission screen, Apple Health's sheet, or the Android Bluetooth dialog for a Rolla band) and syncs once it is granted. A member who declines Health Connect or Bluetooth gets the same `skipReason`, and so does one who has declined often enough that Android no longer shows the dialog, so keep a way to send them to the system settings. Apple Health is the exception: Apple hides whether the member allowed reading, so after its sheet the sync runs either way and a member who allowed nothing gets a sync with no new data.
+
+```ts
+// From a screen the member is looking at, for example your home screen.
+const result = await Rolla.syncHealthData(config, { requestPermissions: true });
+```
+
+Leave it off for a sync started in the background, for example from a headless JS task: no prompt can show there, and on Android nothing is asked without an activity on screen. A Bluetooth radio that is switched off is not a permission and still resolves as `'bluetoothUnavailable'`. On Android 11 and older a Rolla band also needs location access, which this does not ask for. The option covers the access the source cannot sync without; a single stream reported as `'permissionRequired'` in `streamResults` is still yours to request. Available from 0.2.4.
+
+**Reading `streamResults`.** A `'permissionRequired'` stream does not change the outcome: a sync whose other streams uploaded or had no new data is still `'success'`. The SDK cannot prompt during a sync, so request the permission from your app and the stream syncs from then on — on Android, Health Connect workouts need Health Connect's past-data permission (`READ_HEALTH_DATA_HISTORY`). On iOS, HealthKit hides read denials, so a type whose read access is withheld reports `'noNewData'`, not `'permissionRequired'`. A `'failed'` stream is retried on every sync — one that fails for the same reason each time stays `'failed'` until the cause is fixed — and can still have uploaded part of its data: Health Connect steps upload day by day and workouts upload one at a time, and the accepted part is in `syncedData`. `error` is diagnostic text, not stable — don't parse it. Later versions may add values to `RollaSyncStream` and `RollaSyncStreamStatus`, so keep a `default` branch when switching over them.
 
 ```ts
 const result = await Rolla.syncHealthData(configuration);
@@ -402,6 +413,24 @@ for (const entry of result.streamResults) {
   if (entry.status === 'failed') console.warn(`${entry.stream} failed: ${entry.error}`);
 }
 ```
+
+### Apple Health in the background
+
+Available from 0.2.4, iOS only, and optional. With the HealthKit Background Delivery entitlement ([Permissions & Entitlements → Entitlements](03-permissions.md#entitlements)), iOS wakes your app when a watch or another app saves data to Apple Health, and the SDK runs the same sync as `syncHealthData()` with no UI, so a finished workout reaches Rolla without the user opening your app. Without the entitlement nothing changes.
+
+There is no method for it. The SDK syncs with the configuration of the latest call that took one, so one thing is yours: when iOS has to launch your app for a wake, no screen is shown, so pass the signed-in user's configuration as your JavaScript starts, not only from a screen:
+
+```ts
+// index.js, before AppRegistry.registerComponent
+const session = sessionStore.readSync();           // your own signed-in check
+if (Platform.OS === 'ios' && session) {
+  Rolla.warmUpEngine(makeRollaConfig(session)).catch(() => {});
+}
+```
+
+A wake that finds no configuration within 25 seconds is dropped, and its data is read by the next sync. The result arrives in [`onSyncHealthDataCompleted`](#sync-events) when a listener is subscribed.
+
+The SDK turns the delivery on while Apple Health is the user's primary data source and off when that changes or the user logs out. Wakes that arrive while your app is on screen are ignored, as the SDK syncs there anyway. iOS decides the timing: workouts, sleep, weight and blood pressure usually arrive within minutes, steps at most hourly, with heart rate, HRV and resting heart rate read on every wake. Nothing is delivered while the phone is locked, since Health data cannot be read then. The next sync reads whatever a wake missed. Health Connect has no counterpart: Android does not notify apps of new Health Connect data.
 
 ### getBandBatteryLevel
 
@@ -494,7 +523,7 @@ On Android, the Health Connect permission screen and the in-app Garmin / Oura si
 - **Opened in the browser.** With `'openedInBrowser'`, `setAsPrimary` is not applied. Once the connection shows in `getDataSources()`, call `setPrimaryDataSource()` if you want it primary.
 - **One connect per source.** A second `connectDataSource()` for a source whose connect is still running resolves `'alreadyInProgress'`. Different sources can connect side by side.
 - **Connecting a connected source** runs the sign-in or the permission request again.
-- **A refused Health Connect permission** resolves `'permissionDenied'`. After repeated refusals Android stops showing the permission screen, and the connect resolves the same `'permissionDenied'` at once. Either way the SDK cannot ask again: send the user to Health Connect's settings yourself, then connect again. The connect also asks for the activity recognition and location permissions; refusing either is `'permissionDenied'` too.
+- **A refused Health Connect permission** resolves `'permissionDenied'`. After repeated refusals Android stops showing the permission screen, and the connect resolves the same `'permissionDenied'` at once. Either way the SDK cannot ask again: send the user to Health Connect's settings yourself, then connect again.
 - **Apple Health permissions.** HealthKit does not tell apps whether the user refused read access, so an Apple Health connect resolves `'connected'` even when the user turned every type off; its data then does not arrive. Apple Health never answers `'permissionDenied'`.
 - **Health Connect not installed.** On Android, Health Connect's `isAvailable` is `true` even when Health Connect is not installed; the connect then resolves `'failed'` with `'notAvailable'`.
 - **Disconnecting Apple Health or Health Connect** removes the connection at Rolla only; the system permissions stay granted. `getDataSources()` shows Rolla's record of the connection, not the system permission state.
@@ -598,7 +627,7 @@ One import step: the result of `startHistoricalImport()` (the terminal step) and
 | `'unsupportedSource'` | The Rolla device is not supported in a custom data sources UI; pairing it stays in the SDK UI | Do not offer the device in your screens |
 | `'sourceDisabled'` | The source is in `disabledDataSources` | Do not offer it |
 | `'notAvailable'` | The source does not exist on this platform (`'healthConnect'` on iOS, `'appleHealth'` on Android, Health Connect not installed, or no HealthKit) | Hide the source, or point the user to Health Connect on Google Play |
-| `'permissionDenied'` | Health Connect: the user refused the permissions, or Android no longer shows the permission screen after repeated refusals (also a refused activity recognition or location permission). Never on Apple Health | Send the user to Health Connect's settings (or your app's settings), then connect again |
+| `'permissionDenied'` | Health Connect: the user refused the permissions, or Android no longer shows the permission screen after repeated refusals. Never on Apple Health | Send the user to Health Connect's settings (or your app's settings), then connect again |
 | `'providerError'` | Garmin or Oura refused or failed the sign-in | Let the user try again; contact Rolla if it persists |
 | `'invalidRequest'` | The Garmin or Oura sign-in link expired or was refused before the user finished | Start the connect again |
 | `'providerCredentialsInvalid'` | The Garmin or Oura app Rolla set up for your partner account cannot be used right now | Do not offer a retry: a retry does not help until Rolla has fixed it. Contact Rolla |
