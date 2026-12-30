@@ -7,8 +7,8 @@ A complete, step-by-step guide to integrating the Rolla SDK into your iOS applic
 ## Table of Contents
 
 0. **[Quick Start](00-quick-start.md)** — Minimal integration in under 10 minutes
-1. **[Prerequisites](01-prerequisites.md)** — iOS version requirements, CocoaPods, Xcode, and partner credentials
-2. **[CocoaPods Setup](02-cocoapods-setup.md)** — Add the SDK via CocoaPods, configure build settings, install dependencies
+1. **[Prerequisites](01-prerequisites.md)** — iOS version requirements, package manager, Xcode, and partner credentials
+2. **[Swift Package Manager Setup](02-spm-setup.md)** or **[CocoaPods Setup](02-cocoapods-setup.md)** — Add the SDK with the package manager your app uses, or move from CocoaPods to SPM
 3. **[Permissions & Entitlements](03-permissions-and-entitlements.md)** — Configure Info.plist and .entitlements files for permissions, Bluetooth, location, camera, Mapbox, and HealthKit
 4. **[Code Integration](04-code-integration.md)** — Import the SDK, create configuration, initialize, present, and implement delegate callbacks
 5. **[Configuration](05-configuration.md)** — Every `RollaConfiguration` option: branding, language, module disabling, data-source hiding
@@ -24,7 +24,7 @@ A complete, step-by-step guide to integrating the Rolla SDK into your iOS applic
 ## Suggested Reading Order
 
 1. Start with [Prerequisites](01-prerequisites.md) to verify your environment
-2. Follow [CocoaPods Setup](02-cocoapods-setup.md) to add the SDK
+2. Follow [Swift Package Manager Setup](02-spm-setup.md) or [CocoaPods Setup](02-cocoapods-setup.md) to add the SDK
 3. Configure [Permissions & Entitlements](03-permissions-and-entitlements.md)
 4. Implement [Code Integration](04-code-integration.md) in your app
 5. Optionally enable [Apple Health](06-apple-health.md) and [Live Activities](09-live-activities.md)

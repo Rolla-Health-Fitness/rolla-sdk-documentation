@@ -49,6 +49,44 @@ post_install do |installer|
 end
 ```
 
+### App crashes at launch on iOS 27
+
+An app built with Xcode 27 has to use Apple's UIScene life cycle. Without it, iOS 27 stops the app at launch, before the SDK runs, whichever package manager you use. SwiftUI apps with an `@main` `App` already use it. A UIKit app needs a `UIApplicationSceneManifest` entry in `Info.plist` and a scene delegate that creates the window:
+
+```xml
+<key>UIApplicationSceneManifest</key>
+<dict>
+  <key>UIApplicationSupportsMultipleScenes</key>
+  <false/>
+  <key>UISceneConfigurations</key>
+  <dict>
+    <key>UIWindowSceneSessionRoleApplication</key>
+    <array>
+      <dict>
+        <key>UISceneConfigurationName</key>
+        <string>Default Configuration</string>
+        <key>UISceneDelegateClassName</key>
+        <string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
+      </dict>
+    </array>
+  </dict>
+</dict>
+```
+
+```swift
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        guard let windowScene = scene as? UIWindowScene else { return }
+        let window = UIWindow(windowScene: windowScene)
+        window.rootViewController = YourRootViewController()
+        window.makeKeyAndVisible()
+        self.window = window
+    }
+}
+```
+
 ### Calling `show()` while the SDK is already presenting
 
 If you call `show(from:)` while the SDK UI is already on screen, the SDK does **not** crash or queue a second presentation. Instead, it immediately fires a `.alreadyPresenting` error through your delegate:
@@ -106,6 +144,12 @@ You can also stream logs from the command line:
 ```bash
 log stream --device --predicate 'subsystem == "app.rolla.rollaV2"' --level info
 ```
+
+### Swift Package Manager issues
+
+**`multiple packages declare targets with a conflicting name`:** your app also adds Mapbox or Turf through SPM. See [Libraries Your App Already Uses](02-spm-setup.md#libraries-your-app-already-uses).
+
+**Xcode cannot resolve ZIPFoundation or NordicDFU:** another requirement in your project does not allow the version the SDK needs. The versions are in the same section.
 
 ### CocoaPods issues
 

@@ -8,7 +8,7 @@ Get the Rolla SDK running in your iOS app in under 10 minutes.
 
 - **iOS 15.0+** deployment target
 - **Xcode 26.0+**
-- **CocoaPods** installed (`sudo gem install cocoapods`)
+- **Swift Package Manager** (built into Xcode) or **CocoaPods** (`sudo gem install cocoapods`)
 - **Partner ID** from Rolla (contact [support@rolla.app](mailto:support@rolla.app))
 - **Supported runtime configurations**
    - **Release** configuration for physical iPhone devices
@@ -20,7 +20,9 @@ Your app must register users and obtain access tokens from Rolla's authenticatio
 
 ## 1. Install the SDK
 
-Add to your `Podfile`:
+**Swift Package Manager:** in Xcode, choose **File > Add Package Dependencies...**, enter `https://github.com/Rolla-Health-Fitness/rolla-sdk-release-ios.git`, set **Exact Version** `0.2.6` and add the `RollaSDK` library to your app target. Details are in [Swift Package Manager Setup](02-spm-setup.md).
+
+**CocoaPods:** add to your `Podfile`:
 
 ```ruby
 platform :ios, '15.0'
@@ -30,7 +32,7 @@ source 'https://cdn.cocoapods.org/'
 
 target 'YourApp' do
   use_frameworks!
-  pod 'RollaSDK', '0.2.5'
+  pod 'RollaSDK', '0.2.6'
 end
 ```
 

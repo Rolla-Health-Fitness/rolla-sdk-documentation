@@ -2,9 +2,9 @@
 
 Documentation for embedding the Rolla SDK into partner iOS, Android, Flutter and React Native apps.
 
-**Latest SDK Version:** 0.2.5
-**Latest Flutter package:** [`rolla_sdk@0.2.5`](flutter/README.md)
-**Latest React Native wrapper:** [`@rolla-health/react-native-sdk@0.2.5`](react-native/README.md)
+**Latest SDK Version:** 0.2.6
+**Latest Flutter package:** [`rolla_sdk@0.2.6`](flutter/README.md)
+**Latest React Native wrapper:** [`@rolla-health/react-native-sdk@0.2.6`](react-native/README.md)
 
 ---
 
@@ -15,8 +15,8 @@ Documentation for embedding the Rolla SDK into partner iOS, Android, Flutter and
 | # | Section | Description |
 |---|---------|-------------|
 | 0 | [Quick Start](ios/00-quick-start.md) | Minimal integration in under 10 minutes |
-| 1 | [Prerequisites](ios/01-prerequisites.md) | iOS version, CocoaPods, Xcode |
-| 2 | [CocoaPods Setup](ios/02-cocoapods-setup.md) | Add SDK dependency, build settings |
+| 1 | [Prerequisites](ios/01-prerequisites.md) | iOS version, package manager, Xcode |
+| 2 | [Swift Package Manager Setup](ios/02-spm-setup.md) or [CocoaPods Setup](ios/02-cocoapods-setup.md) | Add SDK dependency, build settings, move from CocoaPods to SPM |
 | 3 | [Permissions & Entitlements](ios/03-permissions-and-entitlements.md) | Info.plist, Bluetooth, Location, Camera, Mapbox, HealthKit |
 | 4 | [Code Integration](ios/04-code-integration.md) | Import, configure, present, delegate |
 | 5 | [Configuration](ios/05-configuration.md) | Branding, language, modules, data sources |
@@ -66,7 +66,7 @@ The official Dart package [`rolla_sdk`](https://pub.dev/packages/rolla_sdk) embe
 | 7 | [API Reference](flutter/07-api-reference.md) | `RollaSDK`, `RollaSdkHome`, host-driven navigation, detail pages, headless calls, data sources, types |
 | 8 | [Troubleshooting](flutter/08-troubleshooting.md) | Flutter-specific issues & support |
 
-> **Versions:** `rolla_sdk@0.2.5` contains SDK `0.2.5`; from 0.1.15 on, the package version equals the SDK version (a `+N` suffix, as in `0.1.15+1`, marks a page-only republish of the same code). Pin it exactly. See [Flutter Prerequisites → Versioning](flutter/01-prerequisites.md#versioning).
+> **Versions:** `rolla_sdk@0.2.6` contains SDK `0.2.6`; from 0.1.15 on, the package version equals the SDK version (a `+N` suffix, as in `0.1.15+1`, marks a page-only republish of the same code). Pin it exactly. See [Flutter Prerequisites → Versioning](flutter/01-prerequisites.md#versioning).
 
 ---
 
@@ -89,7 +89,7 @@ The official wrapper [`@rolla-health/react-native-sdk`](https://www.npmjs.com/pa
 | 8 | [API Reference](react-native/08-api-reference.md) | `Rolla` methods, host-driven navigation, notification taps, detail pages, 19 events, headless methods, data sources, errors |
 | 9 | [Troubleshooting](react-native/09-troubleshooting.md) | React Native-specific issues & support |
 
-> **Versions:** `@rolla-health/react-native-sdk@0.2.5` links native SDK `0.2.5`; from `0.2.0` on the package version equals the native version (the one exception, `0.1.16`, linked native `0.1.15`). See [React Native Prerequisites → Versioning](react-native/01-prerequisites.md#versioning).
+> **Versions:** `@rolla-health/react-native-sdk@0.2.6` links native SDK `0.2.6`; from `0.2.0` on the package version equals the native version (the one exception, `0.1.16`, linked native `0.1.15`). See [React Native Prerequisites → Versioning](react-native/01-prerequisites.md#versioning).
 
 ---
 
@@ -154,7 +154,7 @@ Feature support across the four integration paths. The Flutter package embeds th
 | **Min&nbsp;OS** | iOS&nbsp;15.0 | API&nbsp;26&nbsp;(Android&nbsp;8.0) | iOS&nbsp;15.0&nbsp;/&nbsp;API&nbsp;26 | iOS&nbsp;15.1&nbsp;/&nbsp;API&nbsp;26 |
 | **Framework** | — | — | Flutter&nbsp;3.35.6+&nbsp;(Dart&nbsp;3.9+) | React&nbsp;Native&nbsp;0.80.3&nbsp;+&nbsp;New&nbsp;Architecture |
 | **IDE** | Xcode&nbsp;26.0+ | Android&nbsp;Studio&nbsp;Hedgehog&nbsp;(2023.1)+ | Same&nbsp;as&nbsp;iOS&nbsp;/&nbsp;Android | Same&nbsp;as&nbsp;iOS&nbsp;/&nbsp;Android |
-| **Dependency&nbsp;Manager** | CocoaPods | Gradle&nbsp;8.0+ | pub&nbsp;(CocoaPods&nbsp;/&nbsp;Gradle&nbsp;underneath) | npm&nbsp;(CocoaPods&nbsp;/&nbsp;Gradle&nbsp;underneath) |
+| **Dependency&nbsp;Manager** | SPM&nbsp;or&nbsp;CocoaPods | Gradle&nbsp;8.0+ | pub&nbsp;(CocoaPods&nbsp;/&nbsp;Gradle&nbsp;underneath) | npm&nbsp;(CocoaPods&nbsp;/&nbsp;Gradle&nbsp;underneath) |
 | **Language** | Swift | Kotlin&nbsp;2.2.0+&nbsp;(JDK&nbsp;17+&nbsp;to&nbsp;build) | Dart | TypeScript&nbsp;/&nbsp;JavaScript |
 | **Compile&nbsp;/&nbsp;Target&nbsp;SDK** | — | API&nbsp;36 | Same&nbsp;as&nbsp;Android | Same&nbsp;as&nbsp;Android |
 | **Core&nbsp;Library&nbsp;Desugaring** | — | <code>com.android.tools:desugar_jdk_libs:2.0.4</code> | Same&nbsp;as&nbsp;Android | Same&nbsp;as&nbsp;Android |

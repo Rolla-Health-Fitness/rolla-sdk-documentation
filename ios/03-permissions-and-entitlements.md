@@ -174,4 +174,4 @@ This section is the partner-facing justification for every permission the SDK re
 
 ---
 
-**Previous:** [CocoaPods Setup](02-cocoapods-setup.md) | **Next:** [Code Integration](04-code-integration.md) | **Home:** [README](README.md)
+**Previous:** [Swift Package Manager Setup](02-spm-setup.md) or [CocoaPods Setup](02-cocoapods-setup.md) | **Next:** [Code Integration](04-code-integration.md) | **Home:** [README](README.md)
