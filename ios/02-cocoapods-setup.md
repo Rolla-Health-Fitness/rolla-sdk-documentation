@@ -19,7 +19,7 @@ target 'YourApp' do
   use_frameworks!
 
   # Add Rolla SDK
-  pod 'RollaSDK', '0.2.5'
+  pod 'RollaSDK', '0.2.6'
 end
 ```
 
