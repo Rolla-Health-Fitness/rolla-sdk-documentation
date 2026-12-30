@@ -10,6 +10,14 @@
 
 ---
 
+## 0.2.6
+
+### iOS
+
+- **[feature] The SDK installs through Swift Package Manager.** Add `https://github.com/Rolla-Health-Fitness/rolla-sdk-release-ios.git` in Xcode instead of the pod; CocoaPods keeps working. Setup, and the move from CocoaPods, are in [Swift Package Manager Setup](ios/02-spm-setup.md).
+
+---
+
 ## 0.2.5
 
 ### All platforms

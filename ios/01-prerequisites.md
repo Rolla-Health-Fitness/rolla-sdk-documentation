@@ -3,11 +3,11 @@
 Before you begin integrating the Rolla SDK into your iOS app, ensure you have the following:
 
 1. **iOS 15.0 or later** — Minimum deployment target
-2. **CocoaPods installed** — Dependency manager for iOS projects. Swift Package Manager support is planned; CocoaPods is currently required because Mapbox has not fully migrated to SPM.
-3. **Xcode 26.0 or later** — Apple's integrated development environment
+2. **Swift Package Manager or CocoaPods** — Swift Package Manager is built into Xcode and works from SDK 0.2.6. CocoaPods has to be installed.
+3. **Xcode 26.0 or later** — Apple's integrated development environment. An app built with Xcode 27 also needs the UIScene life cycle, see [App crashes at launch on iOS 27](11-troubleshooting.md#app-crashes-at-launch-on-ios-27).
 4. **Partner ID and API credentials from Rolla** — Required to authenticate SDK requests
 
-This guide walks you through installing the Rolla SDK via CocoaPods, configuring native iOS permissions and entitlements, integrating the SDK into your code, and (optionally) setting up Live Activities for real-time workout tracking on the Lock Screen.
+This guide walks you through installing the Rolla SDK via Swift Package Manager or CocoaPods, configuring native iOS permissions and entitlements, integrating the SDK into your code, and (optionally) setting up Live Activities for real-time workout tracking on the Lock Screen.
 
 ## SDK Binary Size
 
@@ -22,4 +22,4 @@ Key contributors:
 
 ---
 
-**Previous:** [Quick Start](00-quick-start.md) | **Next:** [CocoaPods Setup](02-cocoapods-setup.md) | **Home:** [README](README.md)
+**Previous:** [Quick Start](00-quick-start.md) | **Next:** [Swift Package Manager Setup](02-spm-setup.md) or [CocoaPods Setup](02-cocoapods-setup.md) | **Home:** [README](README.md)

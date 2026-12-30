@@ -2,7 +2,7 @@
 
 This section covers adding the Rolla SDK to your project via CocoaPods, configuring build settings, and installing dependencies.
 
-> **Package Manager Support:** CocoaPods is the only supported package manager at this time. Swift Package Manager (SPM) is not currently supported, but will be supported soon.
+> **Package Manager Support:** the SDK also ships as a Swift package. See [Swift Package Manager Setup](02-spm-setup.md), which covers moving from CocoaPods too. Use one or the other, not both.
 
 ## Update Podfile
 
